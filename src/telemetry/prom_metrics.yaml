@@ -183,6 +183,21 @@ firefox_api:
       The "/api/firefox/v1/user/breaches/resolutions" endpoint
     # No alerting
     alert_policy: []
+  synthetic_breach_served_total:
+    description: |
+      Metric to instrument Firefox API lookups answered from synthetic
+      breaches instead of HIBP. Counted once per lookup, only for
+      persona accounts with the SyntheticBreaches flag on. Shows
+      whether consumers use the personas, and which ones.
+    type: counter
+    labels:
+      - name: persona
+        description: |
+          Persona slug from personas.ts, e.g. "some"
+    scope: |
+      The "/api/firefox/v1" endpoints, via getAffectingBreaches
+    # No alerting
+    alert_policy: []
 
 fxa:
   fxa_token_revoke_total:

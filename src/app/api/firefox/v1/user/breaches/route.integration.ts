@@ -28,6 +28,12 @@ vi.mock("../../../../../../utils/hibp", async (importOriginal) => ({
   searchHibpRange: vi.fn(),
 }));
 
+// Real metrics, spied for its labels
+vi.mock("../../../../../../utils/metrics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../../../utils/metrics")>()),
+  incSyntheticBreachServed: vi.fn(),
+}));
+
 const redis = new MockRedis();
 vi.mock("../../../../../../db/redis/client", () => ({
   redisClient: () => redis,
@@ -41,6 +47,8 @@ vi.mock("../../../../../functions/server/logging", () => ({
 
 import { introspectToken, getSha1 } from "../../../../../../utils/fxa";
 import { searchHibpRange } from "../../../../../../utils/hibp";
+import { incSyntheticBreachServed } from "../../../../../../utils/metrics";
+import { personaAddress } from "../../../../../functions/server/synthetic/personas";
 import { GET } from "./route";
 
 const conn = createDbConnection();
@@ -67,7 +75,7 @@ function breachSeed(name: string, addedDate: string) {
 
 /**
  * Seeds a subscriber, their emails, breaches and the
- * FirefoxApi flag. Returns the breach ids by name.
+ * FirefoxApi flag. Returns the subscriber id.
  */
 async function seedUser(flagAllowList: string[]) {
   const breaches = await conn("breaches")
@@ -105,6 +113,46 @@ async function seedUser(flagAllowList: string[]) {
     allow_list: flagAllowList,
     created_by_subscriber_id: subscriber.id,
   });
+  return subscriber.id;
+}
+
+/** Signs up "some" with both flags on */
+async function seedSomePersona(flags: string[]) {
+  const primary = personaAddress("some");
+  const [subscriber] = await conn("subscribers")
+    .insert(
+      seeds.subscribers({
+        fxa_uid: FXA_UID,
+        primary_email: primary,
+        primary_verified: true,
+        // Alpha seeded resolved, by its negative Id
+        breach_resolution: {
+          useBreachId: true,
+          [primary]: { [-1]: { resolutionsChecked: ["passwords"] } },
+        },
+      }),
+    )
+    .returning("*");
+
+  await conn("email_addresses").insert([
+    seeds.emails(subscriber.id, {
+      email: personaAddress("some-2"),
+      verified: true,
+    }),
+    seeds.emails(subscriber.id, {
+      email: personaAddress("some-3"),
+      verified: false,
+    }),
+  ]);
+
+  await conn("feature_flag_events").insert(
+    flags.map((name) => ({
+      name,
+      is_enabled: false,
+      allow_list: [primary],
+      created_by_subscriber_id: subscriber.id,
+    })),
+  );
 }
 
 /** HIBP lists these breach names, per email */
@@ -182,5 +230,83 @@ describe("GET /api/firefox/v1/user/breaches (integration)", () => {
 
     expect(res.status).toBe(503);
     expect(searchHibpRange).not.toHaveBeenCalled();
+  });
+
+  it("serves a persona from the synthetic catalog", async () => {
+    await seedSomePersona(["FirefoxApi", "SyntheticBreaches"]);
+
+    const res = await GET(authedRequest());
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      {
+        id: "MonitorSyntheticCharlie",
+        breachedAccounts: [
+          {
+            email: personaAddress("some"),
+            resolvedDataClasses: [],
+          },
+          {
+            email: personaAddress("some-2"),
+            resolvedDataClasses: [],
+          },
+        ],
+      },
+      {
+        id: "MonitorSyntheticBravo",
+        breachedAccounts: [
+          {
+            email: personaAddress("some-2"),
+            resolvedDataClasses: [],
+          },
+        ],
+      },
+      {
+        id: "MonitorSyntheticAlpha",
+        breachedAccounts: [
+          {
+            email: personaAddress("some"),
+            resolvedDataClasses: ["passwords"],
+          },
+        ],
+      },
+    ]);
+    expect(searchHibpRange).not.toHaveBeenCalled();
+    expect(incSyntheticBreachServed).toHaveBeenCalledWith("some");
+  });
+
+  it("uses HIBP for a persona without SyntheticBreaches", async () => {
+    await seedSomePersona(["FirefoxApi"]);
+    mockHibp({});
+
+    const res = await GET(authedRequest());
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+    expect(searchHibpRange).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses HIBP for a non-persona on SyntheticBreaches", async () => {
+    const subscriberId = await seedUser([PRIMARY]);
+    await conn("feature_flag_events").insert({
+      name: "SyntheticBreaches",
+      is_enabled: false,
+      allow_list: [PRIMARY],
+      created_by_subscriber_id: subscriberId,
+    });
+    mockHibp({ [PRIMARY]: ["Adobe"] });
+
+    const res = await GET(authedRequest());
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      {
+        id: "Adobe",
+        breachedAccounts: [
+          { email: PRIMARY, resolvedDataClasses: ["passwords"] },
+        ],
+      },
+    ]);
+    expect(incSyntheticBreachServed).not.toHaveBeenCalled();
   });
 });

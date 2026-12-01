@@ -20,6 +20,7 @@ type MetricsState = {
   firefoxApiHandlerResponseTotal: Counter<Attributes>;
   firefoxApiUnknownParamTotal: Counter<Attributes>;
   firefoxApiResolutionTotal: Counter<Attributes>;
+  syntheticBreachServedTotal: Counter<Attributes>;
   firefoxApiRequestDuration: Histogram<Attributes>;
   fxaTokenRevokeTotal: Counter<Attributes>;
   redisClientCreatedTotal: Counter<Attributes>;
@@ -89,6 +90,11 @@ export function getOrInitMetrics(): MetricsState {
     { description: "Firefox API breach resolutions, by data class" },
   );
 
+  const syntheticBreachServedTotal = meter.createCounter(
+    "synthetic_breach_served_total",
+    { description: "Firefox API lookups served from synthetic breaches" },
+  );
+
   const firefoxApiRequestDuration = meter.createHistogram(
     "firefox_api_request_duration_seconds",
     {
@@ -134,6 +140,7 @@ export function getOrInitMetrics(): MetricsState {
     firefoxApiHandlerResponseTotal,
     firefoxApiUnknownParamTotal,
     firefoxApiResolutionTotal,
+    syntheticBreachServedTotal,
     firefoxApiRequestDuration,
     fxaTokenRevokeTotal,
     redisClientCreatedTotal,
@@ -288,6 +295,11 @@ export function incFirefoxApiResolution(
     outcome,
     ...(dataClass ? { data_class: dataClass } : {}),
   });
+}
+
+/** Increment synthetic breach served metric */
+export function incSyntheticBreachServed(persona: string) {
+  getOrInitMetrics().syntheticBreachServedTotal.add(1, { persona });
 }
 
 /** Result of one searchHibpRange call */
