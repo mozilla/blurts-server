@@ -30,6 +30,7 @@ describe("SYNTHETIC_BREACHES", () => {
       ]),
     );
     expect(names.filter((name) => name.includes("Bulk"))).toHaveLength(50);
+    expect(names).toHaveLength(55);
   });
 
   it("prefixes every name", () => {
@@ -48,6 +49,20 @@ describe("SYNTHETIC_BREACHES", () => {
     const dates = SYNTHETIC_BREACHES.map((b) => b.AddedDate.getTime());
     expect(new Set(names).size).toBe(names.length);
     expect(new Set(dates).size).toBe(dates.length);
+  });
+
+  it("gets newer as the Id drops", () => {
+    const byName = (name: string) =>
+      SYNTHETIC_BREACHES.find((breach) => breach.Name === name)!;
+    const alpha = byName("MonitorSyntheticAlpha");
+    const bravo = byName("MonitorSyntheticBravo");
+    const bulk50 = byName("MonitorSyntheticBulk50");
+    expect(bravo.AddedDate.getTime()).toBeGreaterThan(
+      alpha.AddedDate.getTime(),
+    );
+    expect(bulk50.AddedDate.getTime()).toBeGreaterThan(
+      bravo.AddedDate.getTime(),
+    );
   });
 
   it("passes the breach filters", () => {
