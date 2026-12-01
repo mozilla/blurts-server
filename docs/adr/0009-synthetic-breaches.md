@@ -14,6 +14,8 @@ We also never test the real breach alert email path end to end; IIM-306 broke it
 
 We need breaches that only test accounts ("personas") ever see, on dev, stage and prod, with no admin dashboard and little upkeep when the breach schema changes.
 
+The personas and how to use them: [docs/synthetic-personas.md](../synthetic-personas.md).
+
 ## Decision Drivers
 
 - Synthetic breaches must never reach real users, public pages, the sitemap or Remote Settings
