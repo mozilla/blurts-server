@@ -8,7 +8,7 @@ Technical Story: [MNTOR-5426](https://mozilla-hub.atlassian.net/browse/MNTOR-542
 
 ## Context and Problem Statement
 
-Our Firefox frontend team (Kaitlyn Andres, Vincent Tunru, and Jonathan Leritte) as well as the Marketplace service (Chris Rhoden) are writing code against `/api/firefox/v1`, but can't control what it returns, so they can't exercise every branch for their integration.
+The Firefox frontend team and the Marketplace service are writing code against `/api/firefox/v1`, but can't control what it returns, so they can't exercise every branch for their integration.
 
 We also never test the real breach alert email path end to end; IIM-306 broke it unnoticed.
 
@@ -34,7 +34,7 @@ Chosen option: "A typed catalog in code", because it's the only option nothing p
 1. Storage: a typed TS catalog in `src/app/functions/server/synthetic/`, never in Postgres or Redis. Public pages, the sitemap and Remote Settings (which reads HIBP directly) can't see it.
 2. Creation: a code fixture. Adding a breach or persona takes a PR.
 3. Gate: the `SyntheticBreaches` flag, never enabled globally, with its allowlist set to the persona emails. We serve synthetic data only if the flag is on for the user AND the user is in the persona catalog.
-4. Inbox: one Google Group, with a `+<slug>` address per persona.
+4. Inbox: one Google Group, with `+<slug>` addresses for each persona's emails, such as `+some` and `+some-2`.
 5. Reset: self-serve `DELETE /api/firefox/v1/user/breaches/resolutions`, personas only.
 6. Prod: enabled, behind the same gate.
 
@@ -48,6 +48,7 @@ Chosen option: "A typed catalog in code", because it's the only option nothing p
 
 - Adding a persona or breach needs a deploy
 - Firefox looks breach ids up in Remote Settings, where synthetic breaches have no records, so Firefox may not render them
+- Negative Ids have no `breaches` row, so the alert email path must skip `email_notifications`, whose `breach_id` references `breaches.id`
 
 ## Pros and Cons of the Options
 
