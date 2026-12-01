@@ -65,7 +65,9 @@ check() {
   # every test that imports it fails with the same error.
   local out
   # tsx as a loader, not its CLI: the CLI opens a socket, which some sandboxes block.
-  out="$(node --import tsx -e 'import("./src/config.ts").catch((e) => { console.error(e.message); process.exit(1); })' 2>&1)" || {
+  # With NODE_ENV=test, src/config.ts loads the .env files only when VITEST=true,
+  # which vitest sets.
+  out="$(VITEST=true node --import tsx -e 'import("./src/config.ts").catch((e) => { console.error(e.message); process.exit(1); })' 2>&1)" || {
     echo "$out" >&2
     if ! head -c 0 .env 2> /dev/null; then
       die "cannot read .env; the tests need .env and .env.test, and a sandbox may be blocking them"
