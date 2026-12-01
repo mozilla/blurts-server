@@ -1,0 +1,4 @@
+src/app/(metadata)/%5F_heartbeat__/route.test.ts::GET /__heartbeat__ > returns 200 when the database and Redis respond
+src/app/(metadata)/%5F_heartbeat__/route.test.ts::GET /__heartbeat__ > returns 500 when the database query fails
+src/app/(metadata)/%5F_heartbeat__/route.test.ts::GET /__heartbeat__ > returns 500 when Redis fails
+src/app/(metadata)/%5F_heartbeat__/route.test.ts::GET /__heartbeat__ > returns 500 when a check hangs past the timeout
