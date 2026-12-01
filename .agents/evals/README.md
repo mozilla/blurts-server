@@ -64,15 +64,37 @@ eval.sh --harbor .agents/evals/<case> /tmp/monitor-eval-jobs/<job>/<trial>
 
 Agent results vary run to run. Compare setups over several runs and several cases, never one.
 
-## What a case holds
+## Shared steps
 
-A case holds only what is its own. The shared steps live once, in `_lib/`:
+The steps every case shares live once, in `_lib/`:
 
 ```
 _lib/
-  seal.sh            builds the agent's copy of the repo (below)
-  verify.sh          runs the hidden tests through environment.yml's test command; writes reward.json
-  solve.sh           applies solution/solution.patch, for the oracle
+  seal.sh     builds the agent's copy of the repo (below)
+  verify.sh   runs the hidden tests through environment.yml's test command; writes reward.json
+  solve.sh    applies solution/solution.patch, for the oracle
+```
+
+Each case's Dockerfile fetches `_lib/` from GitHub at `SETUP_REF`, as a Docker git source. Docker
+caches the build by `SETUP_REF`'s commit, so a push to `SETUP_REF` rebuilds the image. `seal.sh`
+builds the agent's copy of the repo inside the image:
+
+1. A shallow fetch of the base commit from GitHub, with 50 commits of history and nothing newer.
+2. The agent setup files from `SETUP_REF`, committed on top. `.agents/evals/` and the
+   `add-eval-case` skill are removed, so the agent never sees a case. `verify.sh`, `solve.sh` and
+   `.agents/environment.yml` come from the same commit.
+3. The setup commit is dropped and the clone is garbage collected, so the fix is not there to find.
+4. `.agents/environment.yml`'s build step runs. Its ready step becomes the task's healthcheck,
+   and its test step is what `verify.sh` runs.
+
+To measure another setup, change `SETUP_REF` in the case's Dockerfile. `_lib/` comes from that
+ref too, so when you compare two setups, keep `_lib/` the same in both.
+
+## What a case holds
+
+A case holds only what is its own:
+
+```
 <case>/
   task.toml          resources, timeouts, healthcheck; [metadata] holds the fix and the judge's rubric
   instruction.md     the ticket, and all the agent sees
@@ -89,36 +111,10 @@ _lib/
     solution.patch   the reference fix
 ```
 
-The Dockerfile fetches `_lib/seal.sh` from GitHub at `SETUP_REF`. `seal.sh` builds the agent's
-copy of the repo inside the image:
-
-1. A shallow fetch of the base commit from GitHub, with 50 commits of history and nothing newer.
-2. The agent setup from `SETUP_REF`, committed on top. `.agents/evals/` is removed, so the
-   agent never sees a case. `verify.sh`, `solve.sh` and `.agents/environment.yml` come from
-   the same commit.
-3. The setup commit is dropped and the clone is garbage collected, so the fix is not there to find.
-4. `.agents/environment.yml`'s build step runs. Its ready step becomes the task's healthcheck,
-   and its test step is what `verify.sh` runs.
-
-To measure another setup, change `SETUP_REF` in the case's Dockerfile. `_lib/` comes from that
-ref too, so when you compare two setups, keep `_lib/` the same in both. A push to `SETUP_REF`
-can take a few minutes to reach `raw.githubusercontent.com`.
-
 ## Add a case
 
-1. Pick a closed ticket whose fix a person wrote and that changed tests. The ticket must say
-   what to do in this repo, before the fix landed. Leave out comments written after the fix.
-2. Copy an existing case folder. Set `BASE` in its Dockerfile to the fix's merge commit's first
-   parent, and `base_commit` and `fix_commit` in `task.toml`. Set the Dockerfile's `FROM` to the
-   Node the base commit's own `Dockerfile` names (`git show <base>:Dockerfile | grep FROM`).
-3. Put the ticket text in `instruction.md`. Keep the last line, which names the test command.
-   `.prettierignore` keeps the hook from reformatting it: the ticket must stay as written.
-4. Put the fix's code changes in `solution/solution.patch`: `git diff <base> <fix> -- <files>`.
-5. Put the fix's test file in `tests/strict.test.ts`, and set `tests/hidden_target` to its path.
-   If an assert pins a choice the ticket never asked for, add a `tests/relaxed.test.ts` without it.
-6. List the fail-to-pass tests in `tests/f2p.txt`: those that fail at the base and pass with the fix.
-7. Write a rubric in `task.toml`'s `[metadata]`.
-8. Run the oracle on the new case. It must score 1.0, with 0 regressions.
+Ask your agent to run the `add-eval-case` skill, with the ticket's key, e.g. `/add-eval-case MNTOR-5375`.
+The skill's steps are in [`.agents/skills/add-eval-case/SKILL.md`](../skills/add-eval-case/SKILL.md).
 
 ## Known gaps
 

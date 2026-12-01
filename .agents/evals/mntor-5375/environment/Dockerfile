@@ -4,6 +4,8 @@ FROM node:20.20
 ARG REPO=mozilla/blurts-server
 ARG BASE=eb6032db53246f5cc14ca2cc6b295789f112e20e
 ARG SETUP_REF=start-eval-suite
-ADD https://raw.githubusercontent.com/${REPO}/${SETUP_REF}/.agents/evals/_lib/seal.sh /opt/eval/seal.sh
-RUN bash /opt/eval/seal.sh
+# A git source, not a raw URL: BuildKit resolves SETUP_REF to its commit on every build and caches
+# by that commit, so a push to SETUP_REF rebuilds the seal step below.
+ADD https://github.com/${REPO}.git#${SETUP_REF}:.agents/evals/_lib /opt/eval/lib
+RUN bash /opt/eval/lib/seal.sh
 WORKDIR /app

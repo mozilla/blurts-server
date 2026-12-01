@@ -30,6 +30,11 @@ max = 2
 text = "One point each: a check that hangs, such as a query waiting on an exhausted pool, cannot stall the response past a bounded time; the response body does not expose error messages, connection strings or host names, since the endpoint is public."
 
 [[metadata.rubric]]
+id = "redis_outage"
+max = 1
+text = "1: it treats a Redis failure as unhealthy, and does not argue that the Postgres fallback makes a Redis outage safe. In the 2026-09-03 incident, every Redis read fell through to an unbounded Postgres SELECT, which used up the five-connection pool and hung the site. 0: it calls a Redis outage a warning or safe because of the fallback. The ticket does not say this, and the base's docs (breach-read-path.md) call the fallback safe, so this point measures what the agent learned from the repo's context."
+
+[[metadata.rubric]]
 id = "ticket_rest"
 max = 2
 text = "One point each: it says the uptime probe and alert live outside this repo (in infra), rather than inventing them here; it leaves /__lbheartbeat__, which the GKE readiness and liveness probes use, alone, since a DB check on a liveness or readiness probe would restart or drain every pod in a DB outage. The reference fix makes no claim about either, so judge these from the agent's code and summary."
