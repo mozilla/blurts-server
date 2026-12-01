@@ -7,6 +7,9 @@ import { withFxaUser } from "../../../../../utils/withFxaUser";
 import { errorResponse } from "../../../../../utils/firefoxApiError";
 import { recordUnknownParams } from "../../../../../utils/recordUnknownParams";
 import { resolveFirefoxUserBreaches } from "../../../../../../functions/server/resolveFirefoxUserBreaches";
+import { getServedPersona } from "../../../../../../functions/server/firefoxApiBreaches";
+import { unresolveAllBreaches } from "../../../../../../../db/tables/subscribers";
+import { incSyntheticBreachReset } from "../../../../../../../utils/metrics";
 
 /** Whether this is a plain JSON object */
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -56,6 +59,32 @@ export const POST = withFxaUser(
     }
 
     await resolveFirefoxUserBreaches(subscriber, breachNames);
+    return new NextResponse(null, { status: 204 });
+  },
+);
+
+/** Resets a persona's seeds; others get 403 */
+export const DELETE = withFxaUser(
+  "/user/breaches/resolutions",
+  async (_req, { subscriber }) => {
+    const persona = await getServedPersona(subscriber);
+    if (!persona) {
+      incSyntheticBreachReset("forbidden");
+      return errorResponse(
+        "persona-only",
+        "Only persona test accounts can reset.",
+      );
+    }
+
+    await unresolveAllBreaches(subscriber.id);
+    if (persona.seedResolutions) {
+      // Same writer as POST, from a blank state
+      await resolveFirefoxUserBreaches(
+        { ...subscriber, breach_resolution: null },
+        new Set(persona.seedResolutions),
+      );
+    }
+    incSyntheticBreachReset("reset");
     return new NextResponse(null, { status: 204 });
   },
 );

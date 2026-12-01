@@ -20,13 +20,13 @@ A person can be signed in to FxA in two separate places, possibly as different a
 
 ## Flows
 
-Diagrams show `GET /user/breaches`. `POST /user/breaches/resolutions` authenticates the same way.
+Diagrams show `GET /user/breaches`. `POST` and `DELETE /user/breaches/resolutions` authenticate the same way.
 
 After the scope check, [`checkRateLimit`](../../../src/app/api/utils/withFxaUser.ts#L89) allows each FxA uid `FIREFOX_API_RATE_LIMIT_PER_HOUR` requests an hour (default 60) across both endpoints, counted in Redis. Past that it returns `429` with `Retry-After`, the seconds until the window resets. `0` disables the limit. If Redis fails, the request goes through and Sentry gets an event.
 
-After the subscriber lookup, the [`FirefoxApi` feature flag](../../../src/app/api/utils/withFxaUser.ts#L204) gates both endpoints until launch. It's on for a subscriber when the flag is enabled, or when their primary email is in its allow list, both set at `/admin/feature-flags`. When it's off, Monitor returns `503` without `Retry-After`.
+After the subscriber lookup, the [`FirefoxApi` feature flag](../../../src/app/api/utils/withFxaUser.ts#L204) gates every endpoint until launch. It's on for a subscriber when the flag is enabled, or when their primary email is in its allow list, both set at `/admin/feature-flags`. When it's off, Monitor returns `503` without `Retry-After`.
 
-Persona test accounts ([ADR 0009](../../adr/0009-synthetic-breaches.md)) on the [`SyntheticBreaches` flag](../../../src/app/functions/server/firefoxApiBreaches.ts#L88) get breaches from the synthetic catalog instead of HIBP, so HIBP outages don't affect them.
+Persona test accounts ([ADR 0009](../../adr/0009-synthetic-breaches.md)) on the [`SyntheticBreaches` flag](../../../src/app/functions/server/firefoxApiBreaches.ts#L88) get breaches from the synthetic catalog instead of HIBP, so HIBP outages don't affect them. They can also reset their resolutions to a seed state with `DELETE /user/breaches/resolutions`, which changes nothing and returns `403` for every other account.
 
 If FxA fails to introspect the token, or HIBP fails while answering ([`searchHibpRange`](../../../src/utils/hibp.ts#L388) throws), `withFxaUser` [returns `503`](../../../src/app/api/utils/withFxaUser.ts#L227) with `Retry-After: 300`. A failed lookup never returns a partial or empty `200`, so Firefox keeps the breaches it already holds.
 
