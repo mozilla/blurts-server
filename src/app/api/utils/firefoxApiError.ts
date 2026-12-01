@@ -11,6 +11,7 @@ const ERROR_STATUS = {
   "token-invalid": 401,
   "missing-scope": 403,
   "no-monitor-account": 403,
+  "persona-only": 403,
   "rate-limited": 429,
   "internal-error": 500,
   unavailable: 503,

@@ -166,7 +166,8 @@ firefox_api:
     alert_policy: []
   firefox_api_resolution_total:
     description: |
-      Metric to instrument breaches Firefox marks resolved. Counted once
+      Metric to instrument breaches Firefox marks resolved, or a persona
+      reset seeds via DELETE (see synthetic_breach_reset_total). Counted once
       per breach and served data class, after the write succeeds, and
       once per skipped breach name. A rise in "skipped" means Firefox
       holds breach names we no longer serve, e.g. after a HIBP rename.
@@ -196,6 +197,25 @@ firefox_api:
           Persona slug from personas.ts, e.g. "some"
     scope: |
       The "/api/firefox/v1" endpoints, via getAffectingBreaches
+    # No alerting
+    alert_policy: []
+  synthetic_breach_reset_total:
+    description: |
+      Metric to instrument persona resets, which restore a persona's
+      seed resolutions. Counted once per DELETE the handler answers:
+      "reset" after both writes succeed, "forbidden" at the persona
+      gate. A failed write shows only in
+      firefox_api_handler_response_total{status_code="500"}. A reset
+      with seeds also counts in synthetic_breach_served_total and
+      firefox_api_resolution_total.
+    type: counter
+    labels:
+      - name: outcome
+        description: |
+          "reset" (seed state restored) or "forbidden" (not a persona,
+          or SyntheticBreaches off)
+    scope: |
+      DELETE "/api/firefox/v1/user/breaches/resolutions"
     # No alerting
     alert_policy: []
 

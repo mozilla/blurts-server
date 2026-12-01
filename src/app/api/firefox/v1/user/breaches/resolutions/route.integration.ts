@@ -43,7 +43,8 @@ import { introspectToken, getSha1 } from "../../../../../../../utils/fxa";
 import { searchHibpRange } from "../../../../../../../utils/hibp";
 import { UpstreamUnavailableError } from "../../../../../../../utils/error";
 import { personaAddress } from "../../../../../../functions/server/synthetic/personas";
-import { POST } from "./route";
+import { DELETE, POST } from "./route";
+import { GET } from "../route";
 
 const conn = createDbConnection();
 
@@ -129,6 +130,73 @@ async function seedOnePersona() {
       allow_list: [personaAddress("one")],
       created_by_subscriber_id: subscriber.id,
     })),
+  );
+}
+
+/** Signs up "some" on these flags, never reset */
+async function seedSomePersona(
+  flags: string[] = ["FirefoxApi", "SyntheticBreaches"],
+) {
+  const [subscriber] = await conn("subscribers")
+    .insert(
+      seeds.subscribers({
+        fxa_uid: FXA_UID,
+        primary_email: personaAddress("some"),
+        primary_verified: true,
+      }),
+    )
+    .returning("*");
+
+  await conn("email_addresses").insert([
+    seeds.emails(subscriber.id, {
+      email: personaAddress("some-2"),
+      verified: true,
+    }),
+    seeds.emails(subscriber.id, {
+      email: personaAddress("some-3"),
+      verified: false,
+    }),
+  ]);
+
+  await conn("feature_flag_events").insert(
+    flags.map((name) => ({
+      name,
+      is_enabled: false,
+      allow_list: [personaAddress("some")],
+      created_by_subscriber_id: subscriber.id,
+    })),
+  );
+}
+
+/** GET as breach name to resolved data classes, per email */
+async function getResolved() {
+  const res = await GET(
+    new NextRequest("http://localhost/api/firefox/v1/user/breaches", {
+      headers: { authorization: "Bearer fxa-access-token" },
+    }),
+  );
+  expect(res.status).toBe(200);
+  const body: Array<{
+    id: string;
+    breachedAccounts: Array<{ email: string; resolvedDataClasses: string[] }>;
+  }> = await res.json();
+  return Object.fromEntries(
+    body.map(({ id, breachedAccounts }) => [
+      id,
+      Object.fromEntries(
+        breachedAccounts.map((a) => [a.email, a.resolvedDataClasses]),
+      ),
+    ]),
+  );
+}
+
+function deleteRequest() {
+  return new NextRequest(
+    "http://localhost/api/firefox/v1/user/breaches/resolutions",
+    {
+      method: "DELETE",
+      headers: { authorization: "Bearer fxa-access-token" },
+    },
   );
 }
 
@@ -289,5 +357,71 @@ describe("POST /api/firefox/v1/user/breaches/resolutions (integration)", () => {
       },
     });
     expect(searchHibpRange).not.toHaveBeenCalled();
+  });
+
+  it("resets a persona to its seed state", async () => {
+    await seedSomePersona();
+    const some = personaAddress("some");
+    const some2 = personaAddress("some-2");
+    const both = ["passwords", "email-addresses"];
+
+    expect(await getResolved()).toEqual({
+      MonitorSyntheticCharlie: { [some]: [], [some2]: [] },
+      MonitorSyntheticBravo: { [some2]: [] },
+      MonitorSyntheticAlpha: { [some]: [] },
+    });
+
+    const post = await POST(
+      authedRequest([{ breachId: "MonitorSyntheticBravo" }]),
+    );
+    expect(post.status).toBe(204);
+    expect((await getResolved()).MonitorSyntheticBravo).toEqual({
+      [some2]: ["email-addresses"],
+    });
+
+    const res = await DELETE(deleteRequest());
+
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe("");
+    expect(await getResolved()).toEqual({
+      MonitorSyntheticCharlie: { [some]: [], [some2]: [] },
+      MonitorSyntheticBravo: { [some2]: [] },
+      MonitorSyntheticAlpha: { [some]: both },
+    });
+    expect(searchHibpRange).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 and writes nothing for a non-persona", async () => {
+    await seedUser([PRIMARY]);
+    // On the flag, but not in the catalog
+    const subscriber = await conn("subscribers")
+      .where("fxa_uid", FXA_UID)
+      .first("id");
+    if (!subscriber) throw new Error("seedUser wrote no subscriber");
+    await conn("feature_flag_events").insert({
+      name: "SyntheticBreaches",
+      is_enabled: false,
+      allow_list: [PRIMARY],
+      created_by_subscriber_id: subscriber.id,
+    });
+    const before = await storedRow();
+
+    const res = await DELETE(deleteRequest());
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("persona-only");
+    expect(await storedRow()).toEqual(before);
+  });
+
+  it("returns 403 and writes nothing for a persona without SyntheticBreaches", async () => {
+    await seedSomePersona(["FirefoxApi"]);
+    await POST(authedRequest([{ breachId: "MonitorSyntheticAlpha" }]));
+    const before = await storedRow();
+
+    const res = await DELETE(deleteRequest());
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe("persona-only");
+    expect(await storedRow()).toEqual(before);
   });
 });

@@ -39,7 +39,7 @@ components:
         - message
       properties:
         code:
-          description: Stable, machine-readable cause, kebab-case. Today `token-invalid`, `missing-scope`, `no-monitor-account`, `invalid-request`, `rate-limited`, `internal-error`, `unavailable`. We may add values in the future, so fall back to the status code for one you do not recognise.
+          description: Stable, machine-readable cause, kebab-case. Today `token-invalid`, `missing-scope`, `no-monitor-account`, `persona-only` (test-only `DELETE`), `invalid-request`, `rate-limited`, `internal-error`, `unavailable`. We may add values in the future, so fall back to the status code for one you do not recognise.
           type: string
         message:
           type: string
@@ -266,7 +266,7 @@ paths:
       operationId: createBreachResolutions
       summary: Mark breaches resolved
       description: |
-        Mark one or more breaches resolved, like "Mark as done" in the privacy panel. Resolutions only move one way, this API cannot unresolve a breach.
+        Mark one or more breaches resolved, like "Mark as done" in the privacy panel. Resolutions only move one way, this API cannot unresolve a real user's breach.
 
         Each entry resolves every data class this API serves that the breach leaked, `passwords` and `email-addresses`, for every monitored address the breach affected. There is no way to target one address or data class.
 
@@ -319,3 +319,39 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
           description: FxA could not verify the token, we could not check this user against HIBP, or Monitor is unavailable. Nothing was written. Retry after the interval in `Retry-After` when it is present, otherwise later. Repeats are safe.
+    delete:
+      operationId: resetPersonaResolutions
+      summary: Reset a persona test account (test only)
+      description: |
+        Test only. Works for persona test accounts, never for real users. Personas are shared accounts with fake breaches, one per UI state, for teams building on this API. See the persona guide linked below for the list and how to sign in.
+
+        Returns a persona to its seed state, so you can run a flow again. Any other account that passes the shared checks (token, rate limit, `FirefoxApi` flag) gets `403` `persona-only`, and nothing changes. Before that, the usual `401`, `403`, `429` and `503` apply. It is not a way to unresolve a real user's breaches, and shipping client code should never call it.
+
+        Clears every resolution, then resolves the persona's seed breaches, for example `MonitorSyntheticAlpha` for `some`. Most personas have no seeds, so they end with nothing resolved.
+
+        Not atomic: it clears first, then writes the seeds. If it fails, call it again, repeats are safe.
+      externalDocs:
+        description: Persona guide, with each persona and its breaches
+        url: https://github.com/mozilla/blurts-server/blob/main/docs/synthetic-personas.md
+      responses:
+        "204":
+          description: The persona is back in its seed state.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`persona-only`: this account is not a persona on the `SyntheticBreaches` flag. `missing-scope` and `no-monitor-account` mean the same as on the other endpoints."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: persona-only
+                message: Only persona test accounts can reset.
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+          description: Something failed on our side. The reset may be half done, so call it again, repeats are safe.
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+          description: FxA could not verify the token, or the `FirefoxApi` flag is off for this account. Nothing was written. Retry later.
