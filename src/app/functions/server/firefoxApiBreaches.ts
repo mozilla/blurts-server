@@ -11,6 +11,15 @@ import {
   type HibpLikeDbBreach,
 } from "../../../utils/hibp";
 import { getSha1 } from "../../../utils/fxa";
+import { getEnabledFeatureFlags } from "../../../db/tables/featureFlags";
+import { logger } from "./logging";
+import { incSyntheticBreachServed } from "../../../utils/metrics";
+import { SYNTHETIC_BREACHES } from "./synthetic/breaches";
+import {
+  getPersona,
+  getPersonaEmails,
+  type Persona,
+} from "./synthetic/personas";
 
 /** The only data classes the Firefox API serves */
 const SERVED_DATA_CLASSES = ["passwords", "email-addresses"] as const;
@@ -72,8 +81,43 @@ export function isServable(breach: HibpLikeDbBreach): boolean {
   return !breach.IsSensitive && getServedDataClasses(breach).length > 0;
 }
 
+/** Persona, if this user gets synthetic data */
+async function getServedPersona(
+  subscriber: SubscriberRow,
+): Promise<Persona | undefined> {
+  // In memory first; flag query for personas only
+  const persona = getPersona(subscriber.primary_email);
+  if (!persona) return undefined;
+  const flags = await getEnabledFeatureFlags({
+    email: subscriber.primary_email,
+  });
+  if (!flags.includes("SyntheticBreaches")) {
+    // Else a persona silently gets HIBP
+    logger.warn("synthetic_breach_flag_off", { persona: persona.slug });
+    return undefined;
+  }
+  return persona;
+}
+
+/** Breach names for one email */
+async function findBreachNames(
+  email: string,
+  persona: Persona | undefined,
+): Promise<string[]> {
+  if (!persona) {
+    return searchHibpRange(getSha1(email.toLowerCase()));
+  }
+  const key = email.toLowerCase();
+  return (
+    getPersonaEmails(persona).find(
+      ({ address }) => address.toLowerCase() === key,
+    )?.breachNames ?? []
+  );
+}
+
 /**
  * Servable breaches affecting this user, newest first.
+ * Personas with SyntheticBreaches skip HIBP.
  * Throws UpstreamUnavailableError if HIBP fails.
  */
 export async function getAffectingBreaches(
@@ -81,16 +125,22 @@ export async function getAffectingBreaches(
   domain?: string,
 ): Promise<AffectingBreach[]> {
   const emails = await getVerifiedEmails(subscriber);
+  const persona = await getServedPersona(subscriber);
 
   // Parallel; one failure fails them all
   const lookups = await Promise.all(
     emails.map(async (email) => ({
       email,
-      breachNames: await searchHibpRange(getSha1(email.toLowerCase())),
+      breachNames: await findBreachNames(email, persona),
     })),
   );
 
-  const candidates = getFilteredBreaches(await getBreaches())
+  const breaches = persona ? [...SYNTHETIC_BREACHES] : await getBreaches();
+  if (persona) {
+    incSyntheticBreachServed(persona.slug);
+  }
+
+  const candidates = getFilteredBreaches(breaches)
     .filter(isServable)
     .filter((breach) => domain === undefined || breach.Domain === domain)
     .sort((a, b) => b.AddedDate.getTime() - a.AddedDate.getTime());
