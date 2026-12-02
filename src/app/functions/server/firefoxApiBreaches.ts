@@ -82,7 +82,7 @@ export function isServable(breach: HibpLikeDbBreach): boolean {
 }
 
 /** Persona, if this user gets synthetic data */
-async function getServedPersona(
+export async function getServedPersona(
   subscriber: SubscriberRow,
 ): Promise<Persona | undefined> {
   // In memory first; flag query for personas only
