@@ -68,7 +68,7 @@ async function getVerifiedEmails(subscriber: SubscriberRow): Promise<string[]> {
 }
 
 /** Breaches the Firefox API may return */
-function isServable(breach: HibpLikeDbBreach): boolean {
+export function isServable(breach: HibpLikeDbBreach): boolean {
   return !breach.IsSensitive && getServedDataClasses(breach).length > 0;
 }
 
