@@ -42,6 +42,7 @@ vi.mock("../../../../../../functions/server/logging", () => ({
 import { introspectToken, getSha1 } from "../../../../../../../utils/fxa";
 import { searchHibpRange } from "../../../../../../../utils/hibp";
 import { UpstreamUnavailableError } from "../../../../../../../utils/error";
+import { personaAddress } from "../../../../../../functions/server/synthetic/personas";
 import { POST } from "./route";
 
 const conn = createDbConnection();
@@ -107,6 +108,28 @@ async function seedUser(flagAllowList: string[]) {
   });
 
   return ids;
+}
+
+/** Signs up "one" with both flags on */
+async function seedOnePersona() {
+  const [subscriber] = await conn("subscribers")
+    .insert(
+      seeds.subscribers({
+        fxa_uid: FXA_UID,
+        primary_email: personaAddress("one"),
+        primary_verified: true,
+      }),
+    )
+    .returning("*");
+
+  await conn("feature_flag_events").insert(
+    ["FirefoxApi", "SyntheticBreaches"].map((name) => ({
+      name,
+      is_enabled: false,
+      allow_list: [personaAddress("one")],
+      created_by_subscriber_id: subscriber.id,
+    })),
+  );
 }
 
 /** HIBP lists these breach names, per email */
@@ -249,5 +272,22 @@ describe("POST /api/firefox/v1/user/breaches/resolutions (integration)", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("Retry-After")).toBe("300");
     expect(await storedRow()).toEqual(before);
+  });
+
+  it("resolves a persona's synthetic breach by its Id", async () => {
+    await seedOnePersona();
+
+    const res = await POST(
+      authedRequest([{ breachId: "MonitorSyntheticAlpha" }]),
+    );
+
+    expect(res.status).toBe(204);
+    expect((await storedRow())?.breach_resolution).toEqual({
+      useBreachId: true,
+      [personaAddress("one")]: {
+        [-1]: { resolutionsChecked: ["passwords", "email-addresses"] },
+      },
+    });
+    expect(searchHibpRange).not.toHaveBeenCalled();
   });
 });
