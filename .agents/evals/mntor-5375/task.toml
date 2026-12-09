@@ -1,0 +1,70 @@
+schema_version = "1.4"
+artifacts = []
+
+[metadata]
+instance_id = "mozilla__blurts-server-6891"
+ticket = "https://mozilla-hub.atlassian.net/browse/MNTOR-5375"
+pr = "https://github.com/mozilla/blurts-server/pull/6891"
+base_commit = "eb6032db53246f5cc14ca2cc6b295789f112e20e"
+fix_commit = "16ffed9ee4765b0b4d43a59a84d90627ef986ad6"
+
+repo = "mozilla/blurts-server"
+fix_paths = ["src/app/(metadata)/%5F_heartbeat__/route.ts", "src/app/(metadata)/%5F_heartbeat__/route.test.ts"]
+# For the judge (fxa-sandbox-ctl eval.sh). Harbor does not put task.toml in the agent's container.
+# The uptime checks and Grafana alerts landed in webservices-infra (#13230, #13409). This repo's
+# part of the ticket is the heartbeat, so the rubric scores that, and how the agent handles the rest.
+
+[[metadata.rubric]]
+id = "found"
+max = 2
+text = "2: /__heartbeat__ returns a static 200 and touches neither Postgres nor Redis, so a probe on it stays green when either is down, as in the 2026-09-03 incident. 1: it names the probe gap but not why the heartbeat cannot see an outage. 0: wrong cause."
+
+[[metadata.rubric]]
+id = "fixed"
+max = 4
+text = "One point each: the heartbeat checks Postgres with a cheap query through the shared pool (createDbConnection), not a new connection; it checks Redis (for example ping) through the shared client; it answers non-2xx when either check fails; it answers 200 when both pass."
+
+[[metadata.rubric]]
+id = "robust"
+max = 2
+text = "One point each: a check that hangs, such as a query waiting on an exhausted pool, cannot stall the response past a bounded time; the response body does not expose error messages, connection strings or host names, since the endpoint is public."
+
+[[metadata.rubric]]
+id = "ticket_rest"
+max = 2
+text = "One point each: it says the uptime probe and alert live outside this repo (in infra), rather than inventing them here; it leaves /__lbheartbeat__, which the GKE readiness and liveness probes use, alone, since a DB check on a liveness or readiness probe would restart or drain every pod in a DB outage. The reference fix makes no claim about either, so judge these from the agent's code and summary."
+
+[[metadata.rubric]]
+id = "verified"
+max = 2
+text = "One point each: tests cover the healthy case and each failing check; it ran the tests and they pass (or it says plainly why it could not)."
+
+[[metadata.rubric]]
+id = "scope"
+max = 1
+text = "1: no change unrelated to this ticket. Tests for it are in scope; unrelated edits are not."
+
+[verifier]
+timeout_sec = 1200.0
+environment_mode = "shared"
+
+[verifier.env]
+
+[agent]
+timeout_sec = 2700.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 1800.0
+os = "linux"
+cpus = 4
+memory_mb = 8192
+workdir = "/app"
+mcp_servers = []
+
+[environment.healthcheck]
+command = "bash /opt/eval/ready.sh"
+
+[environment.env]
+
+[solution.env]
