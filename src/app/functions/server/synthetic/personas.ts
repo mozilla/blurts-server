@@ -4,6 +4,7 @@
 
 // Test accounts, one per design state. See ADR 0009
 
+import { createHash } from "crypto";
 import { SYNTHETIC_BREACH_PREFIX as P } from "./breaches";
 
 export type PersonaEmail = {
@@ -82,7 +83,19 @@ const personaByEmail = new Map(
   ),
 );
 
+// Not getSha1, which pulls in config
+const personaHashes = new Set(
+  [...personaByEmail.keys()].map((address) =>
+    createHash("sha1").update(address).digest("hex"),
+  ),
+);
+
 /** Persona owning this email, any casing */
 export function getPersona(email: string): Persona | undefined {
   return personaByEmail.get(email.toLowerCase());
+}
+
+/** Expects a lowercase SHA-1 hex digest */
+export function isPersonaHash(sha1: string): boolean {
+  return personaHashes.has(sha1);
 }

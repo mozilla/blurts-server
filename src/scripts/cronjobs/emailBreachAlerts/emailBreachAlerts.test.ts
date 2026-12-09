@@ -11,11 +11,14 @@ import { vi, describe, it, beforeEach, expect } from "vitest";
 import * as Sentry from "@sentry/node";
 import { mockLogger } from "../../../test/helpers/mockLogger";
 import { mockMessage } from "../../../test/helpers/pubsub";
-import { breachMessageHandler } from "./emailBreachAlerts";
+import { CANARY_SENT_MONITOR, breachMessageHandler } from "./emailBreachAlerts";
 import { seeds } from "../../../test/db";
 import { createRandomHibpListing as mockBreach } from "../../../apiMocks/mockData";
 import { HibpLikeDbBreach } from "../../../utils/hibp";
 import { type BreachDataService } from "../../../services/BreachDataService";
+import { getSha1 } from "../../../utils/fxa";
+import type { BreachNotificationSubscriber } from "../../../db/models/BreachNotificationSubscriber";
+import { personaAddress } from "../../../app/functions/server/synthetic/personas";
 
 const mockSubscriber = seeds.breachNotificationSubscriber;
 
@@ -40,6 +43,8 @@ vi.mock("@sentry/node", async (importOriginal) => {
   return {
     ...actual,
     captureException: vi.fn(),
+    captureMessage: vi.fn(),
+    captureCheckIn: vi.fn(),
     setTag: vi.fn(),
   };
 });
@@ -88,9 +93,12 @@ describe("breachMessageHandler", () => {
       subs,
       notifications,
       sendEmail,
+      Sentry,
     );
 
     expect(res).toEqual({ success: true, errors: 0, notified: 2, skipped: 1 });
+    expect(vi.mocked(Sentry.captureMessage)).not.toHaveBeenCalled();
+    expect(vi.mocked(Sentry.captureCheckIn)).not.toHaveBeenCalled();
     expect(subs.findByHashes).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(notifications.addEmailNotification).toHaveBeenCalledTimes(2);
@@ -283,5 +291,245 @@ describe("breachMessageHandler", () => {
     );
 
     expect(setTagSpy).toHaveBeenCalledWith("breachName", defaultBreachName);
+  });
+});
+
+describe("breachMessageHandler with synthetic breaches", () => {
+  const captureMessageSpy = vi.mocked(Sentry.captureMessage);
+  const captureCheckInSpy = vi.mocked(Sentry.captureCheckIn);
+  const canary = personaAddress("canary");
+  const realEmail = "someone@example.com";
+
+  function payload(breachName: string, emails: string[]) {
+    const hashes = emails.map((email) => getSha1(email).toUpperCase());
+    return mockMessage({
+      breachName,
+      hashPrefix: hashes[0].slice(0, 6),
+      hashSuffixes: hashes.map((hash) => hash.slice(6)),
+    });
+  }
+
+  function personaRecipient(email: string) {
+    return mockSubscriber({
+      all_emails_to_primary: false,
+      primary_email: email,
+      breached_email: email,
+      notification_email: email,
+    });
+  }
+
+  function run(
+    message: ReturnType<typeof mockMessage>,
+    recipients: BreachNotificationSubscriber[] = [],
+  ) {
+    const getBreach = vi.fn();
+    const subs = { findByHashes: vi.fn().mockResolvedValue(recipients) };
+    const notifications = {
+      isSubscriberNotifiedForBreach: vi.fn(),
+      addEmailNotification: vi.fn(),
+      markEmailAsNotified: vi.fn(),
+    };
+    const sendEmail = vi.fn().mockResolvedValue(undefined);
+    const logger = mockLogger() as unknown as Logger;
+    const result = breachMessageHandler(
+      message,
+      logger,
+      { getBreach } as unknown as BreachDataService,
+      subs,
+      notifications,
+      sendEmail,
+      Sentry,
+    );
+    return { result, getBreach, subs, notifications, sendEmail, logger };
+  }
+
+  it("sends to the canary without HIBP or notification rows", async () => {
+    const { result, getBreach, notifications, sendEmail } = run(
+      payload("MonitorSyntheticCanary", [canary]),
+      [personaRecipient(canary)],
+    );
+
+    expect(await result).toEqual({
+      success: true,
+      errors: 0,
+      notified: 1,
+      skipped: 0,
+    });
+    expect(getBreach).not.toHaveBeenCalled();
+    Object.values(notifications).forEach((fn) => {
+      expect(fn).not.toHaveBeenCalled();
+    });
+    expect(sendEmail).toHaveBeenCalledWith(
+      canary,
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(captureCheckInSpy).toHaveBeenCalledWith({
+      monitorSlug: CANARY_SENT_MONITOR,
+      status: "ok",
+    });
+    expect(captureMessageSpy).not.toHaveBeenCalled();
+  });
+
+  it("sends to other personas without a canary check-in", async () => {
+    const one = personaAddress("one");
+    const { result, sendEmail } = run(payload("MonitorSyntheticAlpha", [one]), [
+      personaRecipient(one),
+    ]);
+
+    expect((await result).notified).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(captureCheckInSpy).not.toHaveBeenCalled();
+  });
+
+  it("drops non-persona hashes before the lookup", async () => {
+    const { result, subs, sendEmail } = run(
+      payload("MonitorSyntheticAlpha", [realEmail]),
+    );
+
+    expect(await result).toEqual({
+      success: true,
+      errors: 0,
+      notified: 0,
+      skipped: 0,
+    });
+    expect(subs.findByHashes).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(captureMessageSpy).toHaveBeenCalledWith(
+      "Synthetic breach dropped non-personas",
+      {
+        level: "warning",
+        extra: {
+          breachName: "MonitorSyntheticAlpha",
+          droppedHashes: 1,
+          droppedRecipients: 0,
+        },
+      },
+    );
+  });
+
+  it("looks up only the persona hashes", async () => {
+    const { result, subs } = run(
+      payload("MonitorSyntheticCanary", [canary, realEmail]),
+    );
+    await result;
+
+    expect(subs.findByHashes).toHaveBeenCalledWith([getSha1(canary)]);
+  });
+
+  it.each([
+    { all_emails_to_primary: true, notification_email: realEmail },
+    {
+      all_emails_to_primary: false,
+      notification_email: personaAddress("some-2"),
+    },
+  ])(
+    "drops a persona address on a real account (all_emails_to_primary: $all_emails_to_primary)",
+    async (overrides) => {
+      const recipient = mockSubscriber({
+        primary_email: realEmail,
+        breached_email: personaAddress("some-2"),
+        ...overrides,
+      });
+      const { result, sendEmail } = run(
+        payload("MonitorSyntheticBravo", [personaAddress("some-2")]),
+        [recipient],
+      );
+
+      expect(await result).toEqual({
+        success: true,
+        errors: 0,
+        notified: 0,
+        skipped: 1,
+      });
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(captureMessageSpy).toHaveBeenCalledWith(
+        "Synthetic breach dropped non-personas",
+        expect.objectContaining({
+          extra: expect.objectContaining({ droppedRecipients: 1 }),
+        }),
+      );
+    },
+  );
+
+  it("acks an unknown synthetic name without HIBP", async () => {
+    const { result, getBreach, subs } = run(
+      payload("MonitorSyntheticTypo", [canary]),
+    );
+
+    expect(await result).toEqual({
+      success: true,
+      errors: 0,
+      notified: 0,
+      skipped: 1,
+    });
+    expect(getBreach).not.toHaveBeenCalled();
+    expect(subs.findByHashes).not.toHaveBeenCalled();
+    expect(captureMessageSpy).toHaveBeenCalledWith("Unknown synthetic breach", {
+      level: "warning",
+      extra: { breachName: "MonitorSyntheticTypo" },
+    });
+  });
+
+  it("skips the check-in when the canary send fails", async () => {
+    const { result, sendEmail } = run(
+      payload("MonitorSyntheticCanary", [canary]),
+      [personaRecipient(canary)],
+    );
+    sendEmail.mockRejectedValue(new Error("SES down"));
+
+    expect(await result).toEqual({
+      success: false,
+      errors: 1,
+      notified: 0,
+      skipped: 0,
+    });
+    expect(captureCheckInSpy).not.toHaveBeenCalled();
+  });
+
+  it("warns when a persona hash finds nobody", async () => {
+    const { result } = run(payload("MonitorSyntheticCanary", [canary]));
+
+    expect((await result).notified).toBe(0);
+    expect(captureCheckInSpy).not.toHaveBeenCalled();
+    expect(captureMessageSpy).toHaveBeenCalledWith(
+      "Synthetic breach emailed nobody",
+      {
+        level: "warning",
+        extra: {
+          breachName: "MonitorSyntheticCanary",
+          found: 0,
+          skipped: 0,
+          errors: 0,
+        },
+      },
+    );
+  });
+
+  it("keeps found equal to notified + skipped + errors", async () => {
+    const some2 = personaAddress("some-2");
+    const realAccount = mockSubscriber({
+      all_emails_to_primary: true,
+      primary_email: realEmail,
+      breached_email: some2,
+      notification_email: realEmail,
+    });
+    const { result, sendEmail, logger } = run(
+      payload("MonitorSyntheticBravo", [some2]),
+      [personaRecipient(some2), realAccount],
+    );
+
+    expect(await result).toEqual({
+      success: true,
+      errors: 0,
+      notified: 1,
+      skipped: 1,
+    });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(logger.info).toHaveBeenCalledWith("notification", {
+      breachAlertName: "MonitorSyntheticBravo",
+      length: 2,
+    });
   });
 });
