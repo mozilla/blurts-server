@@ -43,8 +43,32 @@ So one login covers primary only, secondary only, both, unverified, and partly r
 
 ### `done` and `too-many`
 
-- `done` has the primary and `-2`, with Alpha, Bravo and Charlie hit as in `some`. A reset resolves all three.
-- `too-many` has the primary and `-2`. Bulk01 to Bulk25 hit the primary, and Bulk26 to Bulk50 hit `-2`.
+`done` has two emails:
+
+- `monitor-personas+done@mozilla.com`, the primary
+- `monitor-personas+done-2@mozilla.com`, verified
+
+| Breach  | Hits which emails | Resolved after a reset? |
+| ------- | ----------------- | ----------------------- |
+| Alpha   | primary           | yes                     |
+| Bravo   | `-2`              | yes                     |
+| Charlie | primary and `-2`  | yes                     |
+
+The same breaches as `some`, without `-3`, and all resolved.
+
+### `too-many`
+
+`too-many` has two emails:
+
+- `monitor-personas+too-many@mozilla.com`, the primary
+- `monitor-personas+too-many-2@mozilla.com`, verified
+
+| Breach           | Hits which emails |
+| ---------------- | ----------------- |
+| Bulk01 to Bulk25 | primary           |
+| Bulk26 to Bulk50 | `-2`              |
+
+50 breaches, none resolved. The Bulk breaches differ only in name and date, and exist only to make a long list.
 
 ## Synthetic breaches
 
