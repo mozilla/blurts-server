@@ -83,12 +83,11 @@ const personaByEmail = new Map(
   ),
 );
 
-// Not getSha1, which pulls in config
-const personaHashes = new Set(
-  [...personaByEmail.keys()].map((address) =>
-    createHash("sha1").update(address).digest("hex"),
-  ),
-);
+// fxa.ts getSha1 imports config, so inline
+const personaHashes = new Set<string>();
+for (const address of personaByEmail.keys()) {
+  personaHashes.add(createHash("sha1").update(address).digest("hex"));
+}
 
 /** Persona owning this email, any casing */
 export function getPersona(email: string): Persona | undefined {
