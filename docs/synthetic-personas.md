@@ -130,6 +130,88 @@ curl -i -X DELETE \
 
 For `$FXA_ACCESS_TOKEN`, see [How To Get An FxA Access Token](#how-to-get-an-fxa-access-token). Swap the host for the env you test against, from `servers` in `openapi.yml`.
 
+### Example: a flow on `some`
+
+Run these in one shell:
+
+```sh
+H="Authorization: Bearer $FXA_ACCESS_TOKEN"
+API=https://monitor-stage.allizom.org/api/firefox/v1
+```
+
+1. After a reset (step 4), Alpha is resolved, Bravo and Charlie are not:
+
+   ```sh
+   curl -s -H "$H" $API/user/breaches | jq
+   ```
+
+   ```json
+   [
+     {
+       "id": "MonitorSyntheticCharlie",
+       "breachedAccounts": [
+         {
+           "email": "monitor-personas+some@mozilla.com",
+           "resolvedDataClasses": []
+         },
+         {
+           "email": "monitor-personas+some-2@mozilla.com",
+           "resolvedDataClasses": []
+         }
+       ]
+     },
+     {
+       "id": "MonitorSyntheticBravo",
+       "breachedAccounts": [
+         {
+           "email": "monitor-personas+some-2@mozilla.com",
+           "resolvedDataClasses": []
+         }
+       ]
+     },
+     {
+       "id": "MonitorSyntheticAlpha",
+       "breachedAccounts": [
+         {
+           "email": "monitor-personas+some@mozilla.com",
+           "resolvedDataClasses": ["passwords", "email-addresses"]
+         }
+       ]
+     }
+   ]
+   ```
+
+2. Resolve Bravo. This returns `204`:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "$H" -H 'Content-Type: application/json' \
+     -d '[{"breachId":"MonitorSyntheticBravo"}]' $API/user/breaches/resolutions
+   ```
+
+3. Bravo is now resolved:
+
+   ```sh
+   curl -s -H "$H" $API/user/breaches | jq '.[] | select(.id == "MonitorSyntheticBravo")'
+   ```
+
+   ```json
+   {
+     "id": "MonitorSyntheticBravo",
+     "breachedAccounts": [
+       {
+         "email": "monitor-personas+some-2@mozilla.com",
+         "resolvedDataClasses": ["email-addresses"]
+       }
+     ]
+   }
+   ```
+
+4. Reset back to step 1. This returns `204`:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' -X DELETE -H "$H" $API/user/breaches/resolutions
+   ```
+
 ## No network
 
 To work without Monitor or FxA, run a mock server against `openapi.yml`. It serves the examples in that file, not the personas.
