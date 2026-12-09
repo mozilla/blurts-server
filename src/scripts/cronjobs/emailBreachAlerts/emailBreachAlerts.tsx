@@ -200,7 +200,7 @@ export async function breachMessageHandler(
   const recipients = isSynthetic
     ? found.filter((recipient) => getPersona(recipient.primary_email))
     : found;
-  // Should never happen, so tell Sentry
+  // Unexpected, so tell Sentry
   const droppedHashes = allHashes.length - hashes.length;
   const droppedRecipients = found.length - recipients.length;
   if (droppedHashes > 0 || droppedRecipients > 0) {

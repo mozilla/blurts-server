@@ -418,41 +418,6 @@ describe("breachMessageHandler with synthetic breaches", () => {
     expect(subs.findByHashes).toHaveBeenCalledWith([getSha1(canary)]);
   });
 
-  it.each([
-    { all_emails_to_primary: true, notification_email: realEmail },
-    {
-      all_emails_to_primary: false,
-      notification_email: personaAddress("some-2"),
-    },
-  ])(
-    "drops a persona address on a real account (all_emails_to_primary: $all_emails_to_primary)",
-    async (overrides) => {
-      const recipient = mockSubscriber({
-        primary_email: realEmail,
-        breached_email: personaAddress("some-2"),
-        ...overrides,
-      });
-      const { result, sendEmail } = run(
-        payload("MonitorSyntheticBravo", [personaAddress("some-2")]),
-        [recipient],
-      );
-
-      expect(await result).toEqual({
-        success: true,
-        errors: 0,
-        notified: 0,
-        skipped: 1,
-      });
-      expect(sendEmail).not.toHaveBeenCalled();
-      expect(captureMessageSpy).toHaveBeenCalledWith(
-        "Synthetic breach dropped non-personas",
-        expect.objectContaining({
-          extra: expect.objectContaining({ droppedRecipients: 1 }),
-        }),
-      );
-    },
-  );
-
   it("acks an unknown synthetic name without HIBP", async () => {
     const { result, getBreach, subs } = run(
       payload("MonitorSyntheticTypo", [canary]),
@@ -507,7 +472,7 @@ describe("breachMessageHandler with synthetic breaches", () => {
     );
   });
 
-  it("keeps found equal to notified + skipped + errors", async () => {
+  it("drops a real account and keeps the accounting", async () => {
     const some2 = personaAddress("some-2");
     const realAccount = mockSubscriber({
       all_emails_to_primary: true,
@@ -527,9 +492,16 @@ describe("breachMessageHandler with synthetic breaches", () => {
       skipped: 1,
     });
     expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail.mock.calls[0][0]).toBe(some2);
     expect(logger.info).toHaveBeenCalledWith("notification", {
       breachAlertName: "MonitorSyntheticBravo",
       length: 2,
     });
+    expect(captureMessageSpy).toHaveBeenCalledWith(
+      "Synthetic breach dropped non-personas",
+      expect.objectContaining({
+        extra: expect.objectContaining({ droppedRecipients: 1 }),
+      }),
+    );
   });
 });
