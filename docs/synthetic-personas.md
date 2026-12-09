@@ -92,6 +92,28 @@ Firefox looks breach ids up in Remote Settings, which has no records for synthet
 - Dev and stage both use FxA stage, so one account signs in to both. Each env keeps its own Monitor state.
 - Prod uses FxA prod, with separate accounts for `none`, `one`, `some` and `canary`.
 
+## How To Get An FxA Access Token
+
+Every call needs an FxA access token with the `https://identity.mozilla.com/apps/monitor` scope, the same kind your client sends. Firefox can mint one for the account it's signed in to:
+
+1. Use a separate Firefox profile, so your own stays signed in. For dev or stage, set `identity.fxaccounts.autoconfig.uri` to `https://accounts.stage.mozaws.net` in `about:config`, then restart.
+2. In `about:config`, set `devtools.chrome.enabled` to `true`.
+3. Sign in to Firefox, not the Monitor website, as the persona.
+4. Open the Browser Console (Cmd+Shift+J or Ctrl+Shift+J) and run:
+
+   ```js
+   const { getFxAccountsSingleton } = ChromeUtils.importESModule(
+     "resource://gre/modules/FxAccounts.sys.mjs",
+   );
+   await getFxAccountsSingleton().getOAuthToken({
+     scope: "https://identity.mozilla.com/apps/monitor",
+   });
+   ```
+
+5. Copy the string it returns, then `export FXA_ACCESS_TOKEN='<token>'`.
+
+A `401` means the token expired, or came from the other FxA env: stage tokens only work on dev and stage, prod tokens only on prod. Repeat steps 4 and 5 in a profile signed in to the right env.
+
 ## Inbox
 
 All persona addresses deliver to one Google Group, `monitor-personas@mozilla.com`. Members read it at [groups.google.com](https://groups.google.com) with their own login. Ask the Monitor team to add you. The `From:` address tells you which env sent an email.
@@ -106,7 +128,7 @@ curl -i -X DELETE \
   https://monitor-stage.allizom.org/api/firefox/v1/user/breaches/resolutions
 ```
 
-`$FXA_ACCESS_TOKEN` is an access token for the persona's Firefox account with the `https://identity.mozilla.com/apps/monitor` scope, the same kind your client sends. Swap the host for the env you test against, from `servers` in `openapi.yml`.
+For `$FXA_ACCESS_TOKEN`, see [How To Get An FxA Access Token](#how-to-get-an-fxa-access-token). Swap the host for the env you test against, from `servers` in `openapi.yml`.
 
 ## No network
 
