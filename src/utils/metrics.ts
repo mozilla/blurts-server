@@ -21,6 +21,7 @@ type MetricsState = {
   firefoxApiUnknownParamTotal: Counter<Attributes>;
   firefoxApiResolutionTotal: Counter<Attributes>;
   syntheticBreachServedTotal: Counter<Attributes>;
+  syntheticBreachResetTotal: Counter<Attributes>;
   firefoxApiRequestDuration: Histogram<Attributes>;
   fxaTokenRevokeTotal: Counter<Attributes>;
   redisClientCreatedTotal: Counter<Attributes>;
@@ -95,6 +96,11 @@ export function getOrInitMetrics(): MetricsState {
     { description: "Firefox API lookups served from synthetic breaches" },
   );
 
+  const syntheticBreachResetTotal = meter.createCounter(
+    "synthetic_breach_reset_total",
+    { description: "Persona resolution resets, by outcome" },
+  );
+
   const firefoxApiRequestDuration = meter.createHistogram(
     "firefox_api_request_duration_seconds",
     {
@@ -141,6 +147,7 @@ export function getOrInitMetrics(): MetricsState {
     firefoxApiUnknownParamTotal,
     firefoxApiResolutionTotal,
     syntheticBreachServedTotal,
+    syntheticBreachResetTotal,
     firefoxApiRequestDuration,
     fxaTokenRevokeTotal,
     redisClientCreatedTotal,
@@ -300,6 +307,18 @@ export function incFirefoxApiResolution(
 /** Increment synthetic breach served metric */
 export function incSyntheticBreachServed(persona: string) {
   getOrInitMetrics().syntheticBreachServedTotal.add(1, { persona });
+}
+
+/** Result of one persona reset */
+export type SyntheticBreachResetOutcome =
+  // Seed state restored
+  | "reset"
+  // Not a persona, or flag off
+  | "forbidden";
+
+/** Increment synthetic breach reset metric */
+export function incSyntheticBreachReset(outcome: SyntheticBreachResetOutcome) {
+  getOrInitMetrics().syntheticBreachResetTotal.add(1, { outcome });
 }
 
 /** Result of one searchHibpRange call */

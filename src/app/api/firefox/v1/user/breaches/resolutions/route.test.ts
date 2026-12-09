@@ -8,7 +8,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import type { FxaSubscriber } from "../../../../../utils/withFxaUser";
 
-const subscriber = { id: 7 } as FxaSubscriber;
+const subscriber = {
+  id: 7,
+  breach_resolution: { useBreachId: true },
+} as FxaSubscriber;
 const CLIENT_ID = "a1b2c3d4e5f6a7b8";
 
 // Skip auth, as withFxaUser has its own tests
@@ -27,6 +30,7 @@ vi.mock("../../../../../utils/withFxaUser", () => ({
 
 vi.mock("../../../../../../../utils/metrics", () => ({
   incFirefoxApiUnknownParam: vi.fn(),
+  incSyntheticBreachReset: vi.fn(),
 }));
 
 vi.mock("../../../../../../functions/server/logging", () => ({
@@ -40,10 +44,27 @@ vi.mock(
   }),
 );
 
+vi.mock("../../../../../../functions/server/firefoxApiBreaches", () => ({
+  getServedPersona: vi.fn(),
+}));
+
+vi.mock("../../../../../../../db/tables/subscribers", () => ({
+  unresolveAllBreaches: vi.fn(),
+}));
+
 import { resolveFirefoxUserBreaches } from "../../../../../../functions/server/resolveFirefoxUserBreaches";
-import { incFirefoxApiUnknownParam } from "../../../../../../../utils/metrics";
+import {
+  incFirefoxApiUnknownParam,
+  incSyntheticBreachReset,
+} from "../../../../../../../utils/metrics";
 import { logger } from "../../../../../../functions/server/logging";
-import { POST } from "./route";
+import { getServedPersona } from "../../../../../../functions/server/firefoxApiBreaches";
+import { unresolveAllBreaches } from "../../../../../../../db/tables/subscribers";
+import {
+  getPersona,
+  personaAddress,
+} from "../../../../../../functions/server/synthetic/personas";
+import { DELETE, POST } from "./route";
 
 /** POST this raw body and query string */
 function postRaw(body: string, query = "") {
@@ -158,5 +179,82 @@ describe("POST /user/breaches/resolutions", () => {
       expect(await res.json()).toEqual({ code: "invalid-request", message });
       expect(resolveFirefoxUserBreaches).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("DELETE /user/breaches/resolutions", () => {
+  function del() {
+    return DELETE(
+      new NextRequest(
+        "http://localhost/api/firefox/v1/user/breaches/resolutions",
+        { method: "DELETE" },
+      ),
+    );
+  }
+
+  it("returns 403 and writes nothing for a non-persona", async () => {
+    vi.mocked(getServedPersona).mockResolvedValue(undefined);
+
+    const res = await del();
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      code: "persona-only",
+      message: "Only persona test accounts can reset.",
+    });
+    expect(unresolveAllBreaches).not.toHaveBeenCalled();
+    expect(resolveFirefoxUserBreaches).not.toHaveBeenCalled();
+    expect(incSyntheticBreachReset).toHaveBeenCalledWith("forbidden");
+  });
+
+  it("clears a persona without seeds", async () => {
+    vi.mocked(getServedPersona).mockResolvedValue(
+      getPersona(personaAddress("one")),
+    );
+
+    const res = await del();
+
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe("");
+    expect(unresolveAllBreaches).toHaveBeenCalledWith(7);
+    expect(resolveFirefoxUserBreaches).not.toHaveBeenCalled();
+    expect(incSyntheticBreachReset).toHaveBeenCalledWith("reset");
+  });
+
+  it("clears, then resolves the seeds from a blank state", async () => {
+    vi.mocked(getServedPersona).mockResolvedValue(
+      getPersona(personaAddress("done")),
+    );
+
+    const res = await del();
+
+    expect(res.status).toBe(204);
+    expect(unresolveAllBreaches).toHaveBeenCalledWith(7);
+    expect(resolveFirefoxUserBreaches).toHaveBeenCalledWith(
+      { ...subscriber, breach_resolution: null },
+      new Set([
+        "MonitorSyntheticAlpha",
+        "MonitorSyntheticBravo",
+        "MonitorSyntheticCharlie",
+      ]),
+    );
+    expect(
+      vi.mocked(unresolveAllBreaches).mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      vi.mocked(resolveFirefoxUserBreaches).mock.invocationCallOrder[0],
+    );
+    expect(incSyntheticBreachReset).toHaveBeenCalledWith("reset");
+  });
+
+  it("does not count a reset whose write fails", async () => {
+    vi.mocked(getServedPersona).mockResolvedValue(
+      getPersona(personaAddress("some")),
+    );
+    vi.mocked(resolveFirefoxUserBreaches).mockRejectedValue(
+      new Error("db down"),
+    );
+
+    await expect(del()).rejects.toThrow("db down");
+    expect(incSyntheticBreachReset).not.toHaveBeenCalled();
   });
 });
