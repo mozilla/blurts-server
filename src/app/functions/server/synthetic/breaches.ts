@@ -88,3 +88,8 @@ export const SYNTHETIC_BREACHES: readonly HibpLikeDbBreach[] = [
   }),
   ...bulkBreaches(50),
 ];
+
+/** Prefix match, so unknown names skip HIBP */
+export function isSyntheticBreachName(name: string): boolean {
+  return name.toLowerCase().startsWith(SYNTHETIC_BREACH_PREFIX.toLowerCase());
+}
