@@ -9,6 +9,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run build-nimbus && next dev --turbo --port=6060",
+    "dev:cron:breach-alert-canary": "tsx --tsconfig tsconfig.cronjobs.json src/scripts/cronjobs/breachAlertCanary/index.ts",
     "dev:cron:breach-alerts": "tsx --tsconfig tsconfig.cronjobs.json src/scripts/cronjobs/emailBreachAlerts/index.ts",
     "dev:cron:db-delete-unverified-subscribers": "tsx --tsconfig tsconfig.cronjobs.json src/scripts/cronjobs/deleteUnverifiedSubscribers.ts",
     "dev:cron:db-pull-breaches": "tsx --tsconfig tsconfig.cronjobs.json src/scripts/cronjobs/syncBreaches.ts",
@@ -23,6 +24,7 @@
     "test-integrations": "npm run build-nimbus && vitest run --config vitest.integration.config.ts",
     "functional-tests": "playwright test functional-tests/ --config=functional-tests/playwright.config.ts",
     "functional-tests:debug": "playwright test functional-tests/ --config=functional-tests/playwright.config.ts --ui",
+    "cron:breach-alert-canary": "node dist/scripts/cronjobs/breachAlertCanary/index.js",
     "cron:breach-alerts": "node dist/scripts/cronjobs/emailBreachAlerts/index.js",
     "cron:db-delete-unverified-subscribers": "node dist/scripts/cronjobs/deleteUnverifiedSubscribers.js",
     "cron:db-pull-breaches": "node dist/scripts/cronjobs/syncBreaches/index.js",
