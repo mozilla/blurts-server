@@ -121,4 +121,6 @@ That key is written/refreshed by the [breach-sync-cron Cache Refresh stage](./br
 
 Both a cache _miss_ and a cache _fault_ read Postgres. A miss (key absent or expired) reads Postgres and repopulates the cache. A fault (Redis unreachable, or refusing connections because it is at `maxclients`) reads Postgres and skips the refill, since a second command would only stall again ([hibp.ts:317](../../../src/utils/hibp.ts#L317)). A Redis problem therefore degrades these pages to uncached reads rather than emptying them. If Postgres is down too, the catalog cannot be served and the read returns empty.
 
+Uncached reads are not a safe steady state. Postgres has a pool of five connections ([knexfile.ts:23](../../../src/db/knexfile.ts#L23)), and every page view already uses it. On 2026-09-03, Redis hit `maxclients`, every catalog read fell through to Postgres, and the pool ran out, so pages hung for almost seven hours (IIM-333). Treat a Redis outage as an outage: health checks and alerts should fail when Redis does.
+
 Only the catalog is cached. The dashboard's per-user match (Stage 3) is never cached — every dashboard load makes a live HIBP k-anon call per verified email, so who a subscriber matches is always recomputed.
