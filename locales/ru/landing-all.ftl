@@ -18,20 +18,11 @@ landing-all-hero-navbar-link-how-it-works = Как это работает
 landing-all-hero-navbar-link-pricing = Цены
 landing-all-hero-navbar-link-faqs = ЧаВо
 landing-all-hero-navbar-link-recent-breaches = Недавние утечки данных
-
-# Value Proposition
-
 landing-all-value-prop-fix-exposures = Мы поможем вам исправить ваши утечки
 landing-all-value-prop-fix-exposures-description = Наша миссия — вернуть контроль над вашими личными данными в ваши руки. Мы поможем вам устранить утечки данных и сохранить вашу информацию приватной — и мы будем при этом <privacy_link>уважать вашу приватность</privacy_link>.
 landing-all-value-prop-info-at-risk = Какая информация может оказаться под угрозой?
 landing-all-value-prop-info-at-risk-description = Утечки данных, к сожалению, являются частью нашей цифровой жизни. Ваши пароли, контактные данные, финансовая информация и другая личная информация могут быть раскрыты, что подвергает вас риску кражи личных данных.
-
-# Quote
-
 landing-all-quote = <data_breaches>Утечки данных</data_breaches> происходят каждые 11 минут, раскрывая вашу личную информацию. Но не волнуйтесь, мы можем помочь.
-
-# Non-US FAQ
-
 landing-all-faq-title = Часто задаваемые вопросы
 # FAQ is an acronym for Frequently Asked Questions
 landing-all-faq-see-all = Просмотреть все частые вопросы
@@ -40,11 +31,8 @@ landing-all-data-breach-definition-ans = Утечка данных происх�
 landing-all-data-breach-next-steps-qn = Меня недавно затронула эта утечка данных. Что мне делать дальше?
 landing-all-data-breach-next-steps-ans = Посетите { -brand-mozilla-monitor }, чтобы узнать, что делать после утечки данных, и получить пошаговые инструкции по устранению раскрытия вашей личной информации. Хакеры полагаются на людей, повторно использующих пароли, поэтому важно создавать надёжные уникальные пароли для всех ваших аккаунтов. Храните свои пароли в безопасном месте, доступ к которому есть только у вас; это может быть то же место, где вы храните важные документы, или менеджер паролей.
 landing-all-data-breach-info-qn = Какая информация раскрывается при утечке данных?
-landing-all-data-breach-info-ans = Не все утечки раскрывают одну и ту же информацию. Это зависит от того, к чему могут получить доступ хакеры. Многие утечки данных распространяются на адреса электронной почты и пароли. Другие раскрывают более личную информацию, такую как номера банковских карт, PIN-коды и номера социального страхования.
+landing-all-data-breach-info-ans = Не все утечки раскрывают одну и ту же информацию. Это зависит от того, к чему могут получить доступ хакеры. Многие утечки данных распространяются на адреса электронной почты и пароли. Другие раскрывают более личную информацию, такую как номера банковских карт, ПИН-коды и номера социального страхования.
 landing-all-close-faq-alt = Закрыть
-
-# Social proof
-
 # Variables
 # $num_users is the number of users in the millions.
 landing-all-social-proof-title =
@@ -62,9 +50,6 @@ landing-all-social-proof-description =
        *[many] С 2018 года мы помогли людям в { $num_countries } стран защитить свои данные в случае их раскрытия.
     }
 landing-all-social-proof-press = Как видно из
-
-# Here's How We Help
-
 landing-all-help-protect-you = Вот как мы помогаем защитить вас
 landing-all-help-protect-you-description = Мы верим в ваше право на конфиденциальность, поэтому защита в виде мониторинга утечек данных всегда бесплатна.
 landing-all-help-protect-you-feature-one = Мы будем искать вас во всех известных утечках данных

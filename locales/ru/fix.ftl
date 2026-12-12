@@ -10,9 +10,6 @@ guided-resolution-flow-next-arrow = Перейти к следующему ша�
 guided-resolution-flow-next-arrow-sub-step = Перейти к следующему результату
 guided-resolution-flow-step-navigation-label = Пошаговые инструкции
 
-# Celebration screens
-
-
 ## Shared CTA labels
 
 fix-flow-celebration-next-label = Давайте продолжим
@@ -41,9 +38,6 @@ fix-flow-celebration-leaked-passwords-description-next-dashboard = Отличн�
 
 fix-flow-celebration-security-recommendations-title = Вы выполнили все наши рекомендации!
 fix-flow-celebration-security-recommendations-description-next-dashboard = Отлично сделано! Вы достигли конца инструкции. Вы можете просмотреть любые действия и отслеживать свой прогресс на панели управления.
-
-# High Risk Data Breaches
-
 high-risk-breach-heading = Вот что нужно сделать
 high-risk-breach-subheading = Для этого требуется доступ к вашей личной информации, поэтому вам нужно будет исправить это вручную.
 # Variables
@@ -70,32 +64,20 @@ high-risk-breach-estimated-time =
         [few] Ваше расчётное время: { $estimated_time }+ минуты
        *[many] Ваше расчётное время: { $estimated_time }+ минут
     }
-
-# Credit Card Breaches
-
 high-risk-breach-credit-card-title = Номер вашей банковской карты был раскрыт
 high-risk-breach-credit-card-description = Любой, кто его получит, может совершить несанкционированные покупки, за которые вы можете понести ответственность. Действуйте сейчас, чтобы предотвратить финансовые потери.
 high-risk-breach-credit-card-step-one = Если у вас всё ещё есть эта карта, свяжитесь с издателем и сообщите о её краже.
 high-risk-breach-credit-card-step-two = Запросите новую карту с новым номером.
 high-risk-breach-credit-card-step-three = Проверьте свои счета на наличие несанкционированных списаний.
-
-# Bank Account Breaches
-
 high-risk-breach-bank-account-title = Ваш банковский счёт был раскрыт
 high-risk-breach-bank-account-description = Скорейшее принятие мер может дать вам больше законной защиты, которая поможет вам возместить любые потери.
 high-risk-breach-bank-account-step-one = Немедленно сообщите в свой банк, что номер вашего счёта был скомпрометирован.
 high-risk-breach-bank-account-step-two = Смените свой номер счёта.
 high-risk-breach-bank-account-step-three = Проверьте свои счета на наличие несанкционированных списаний.
-
-# Social Security Number Breaches
-
 high-risk-breach-social-security-title = Ваш номер социального страхования был раскрыт
 high-risk-breach-social-security-description = Мошенники могут открыть новые кредиты или банковские карты с вашим номером социального страхования. Действуйте быстро, чтобы предотвратить финансовые потери.
 high-risk-breach-social-security-step-one = Защитите себя, <link_to_info>настроив предупреждение о мошенничестве или заморозив свой кредит.</link_to_info>
 high-risk-breach-social-security-step-two = <link_to_info>Проверьте свой кредитный отчёт</link_to_info> на наличие неопознанных счетов.
-
-# Social Security Number Modal
-
 ssn-modal-title = Об уведомлениях о мошенничестве и заморозке кредитов
 ssn-modal-description-fraud-part-one = <b>Предупреждение о мошенничестве</b> требует от компаний подтвердить вашу личность перед тем, как выдать новый кредит на ваше имя. Это бесплатно, работает один год и не повлияет негативным образом на ваш кредитный рейтинг.
 ssn-modal-description-fraud-part-two = Чтобы его настроить, свяжитесь с любым из трёх кредитных бюро. Вам не обязательно связываться со всеми тремя.
@@ -103,17 +85,11 @@ ssn-modal-description-freeze-credit-part-one = <b>Заморозка вашег�
 ssn-modal-description-freeze-credit-part-two = Чтобы заморозить свой кредит, обратитесь в каждое из трёх кредитных бюро — <equifax_link>Equifax</equifax_link>, <experian_link>Experian</experian_link> и <transunion_link>TransUnion</transunion_link>.
 ssn-modal-learn-more = Узнать больше об предупреждениях о мошенничестве и заморозке кредитов
 ssn-modal-ok = OK
-
-# PIN Breaches
-
-high-risk-breach-pin-title = Ваш PIN-код был раскрыт
+high-risk-breach-pin-title = Ваш ПИН-код был раскрыт
 high-risk-breach-pin-description = Скорейшее принятие мер может дать вам больше законной защиты, которая поможет вам возместить любые потери.
-high-risk-breach-pin-step-one = Немедленно сообщите в свой банк, что ваш PIN-код был скомпрометирован.
-high-risk-breach-pin-step-two = Измените свой PIN-код везде, где вы использовали один и тот же.
+high-risk-breach-pin-step-one = Немедленно сообщите в свой банк, что ваш ПИН-код был скомпрометирован.
+high-risk-breach-pin-step-two = Измените свой ПИН-код везде, где вы использовали один и тот же.
 high-risk-breach-pin-step-three = Проверьте свои счета на наличие несанкционированных списаний.
-
-# No high risk breaches found
-
 high-risk-breach-none-title = Отличные новости, мы не обнаружили каких-либо утечек данных с высоким риском
 # Variables
 # $email_list is list of emails that the user is monitoring for breaches. E.g. john@yahoo.com, ali@gmail.com, sam@hotmail.com
@@ -122,17 +98,11 @@ high-risk-breach-none-sub-description-part-one = Утечки данных с в
 high-risk-breach-none-sub-description-ssn = Номер социального страхования
 high-risk-breach-none-sub-description-bank-account = Информация о банковском счёте
 high-risk-breach-none-sub-description-cc-number = Номера банковских карт
-high-risk-breach-none-sub-description-pin = PIN-коды
+high-risk-breach-none-sub-description-pin = ПИН-коды
 high-risk-breach-none-continue = Продолжить
-
-# Security recommendations
-
 security-recommendation-steps-label = Рекомендации по безопасности
 security-recommendation-steps-title = Вот наш совет:
 security-recommendation-steps-cta-label = Понятно!
-
-# Phone security recommendation
-
 security-recommendation-phone-title = Защитите свой номер телефона
 # $num_breaches is the number of breaches where the phone number was found.
 security-recommendation-phone-summary =
@@ -144,9 +114,6 @@ security-recommendation-phone-summary =
 security-recommendation-phone-description = К сожалению, вы не можете вернуть всё, как было. Но есть шаги, которые вы можете предпринять, чтобы убедиться, что вы находитесь в безопасности.
 security-recommendation-phone-step-one = Блокируйте спам-номера, чтобы предотвратить больше нежелательных звонков
 security-recommendation-phone-step-two = Не нажимайте на ссылки в сообщениях от неизвестных отправителей; если кажется, что он из доверенного источника, позвоните напрямую для подтверждения
-
-# Email security recommendation
-
 security-recommendation-email-title = Защитите свой адрес электронной почты
 # $num_breaches is the number of breaches where the email address was found.
 security-recommendation-email-summary =
@@ -160,9 +127,6 @@ security-recommendation-email-step-one = Не переходите по ссыл
 security-recommendation-email-step-two = Помните о <link_to_info>фишинге</link_to_info>
 security-recommendation-email-step-three = Отмечайте подозрительные письма как спам и блокируйте отправителя
 security-recommendation-email-step-four = Используйте <link_to_info>псевдонимы электронной почты { -brand-relay }</link_to_info>, чтобы защищать свою электронную почту в будущем
-
-# IP security recommendation
-
 security-recommendation-ip-title = Используйте VPN для дополнительной приватности
 # $num_breaches is the number of breaches where the IP address was found.
 security-recommendation-ip-summary =
@@ -173,9 +137,6 @@ security-recommendation-ip-summary =
     }
 security-recommendation-ip-description = Ваш IP-адрес определяет ваше местоположение и интернет-провайдера. Хакеры могут использовать эту информацию, чтобы определить ваше местоположение или попытаться подключиться к вашим устройствам.
 security-recommendation-ip-step-one = Используйте VPN (например, <link_to_info>{ -brand-mozilla-vpn }</link_to_info>), чтобы скрыть свой настоящий IP-адрес и пользоваться Интернетом конфиденциально.
-
-# Leaked Passwords
-
 # Variables
 # $breach_name is the name of the breach where the leaked password was found.
 leaked-passwords-title = Ваш пароль { $breach_name } был раскрыт
@@ -202,9 +163,6 @@ leaked-passwords-estimated-time =
         [few] Расчётное. время выполнения: { $estimated_time } минуты на сайт
        *[many] Расчётное. время выполнения: { $estimated_time } минут на сайт
     }
-
-# Leaked Security Questions
-
 leaked-security-questions-title = Ваши контрольные вопросы были раскрыты
 # Variables
 # $breach_name is the name of the breach where the leaked security questions were found.
