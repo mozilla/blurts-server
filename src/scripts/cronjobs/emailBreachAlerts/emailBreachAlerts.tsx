@@ -216,7 +216,10 @@ export async function breachMessageHandler(
             unsubscribeLink={unsubscribeLink}
           />,
         ),
-        { oneClickUnsubscribe: { url: oneClickUnsubscribeUrl } },
+        {
+          emailType: "breach-alert",
+          oneClickUnsubscribe: { url: oneClickUnsubscribeUrl },
+        },
       );
       await notifications.markEmailAsNotified(
         recipient.subscriber_id,
