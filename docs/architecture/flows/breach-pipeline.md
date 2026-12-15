@@ -148,7 +148,7 @@ It then only emails personas, in two passes:
 
 Either drop sends a Sentry warning with only the breach name and drop counts. A synthetic message that emails nobody sends another warning with the found, skipped and error counts, so a stopped canary heartbeat comes with a reason. The `SyntheticBreaches` flag gates the Firefox API only; the consumer doesn't read it.
 
-Synthetic breaches have negative Ids and no `breaches` row, so the handler swaps in a no-op `NotificationsRepo`. Nothing goes to `email_notifications`, so the same persona can get the same breach again, which the canary relies on. It also means no idempotency guard: a nack after a partial send re-emails personas. A send to `canary` posts an `ok` check-in to the Sentry Crons monitor `breach-alert-canary-sent`.
+Synthetic breaches have negative Ids and no `breaches` row, so the handler swaps in a no-op `NotificationsRepo`. Nothing goes to `email_notifications`, so the same persona can get the same breach again, which the canary relies on. It also means no idempotency guard: a nack after a partial send re-emails personas. A send to `canary` logs `breach_alert_canary_sent`, which the canary alert counts ([runbook](../../breach-alert-canary.md)).
 
 ## Breach Metadata Cache (Redis)
 

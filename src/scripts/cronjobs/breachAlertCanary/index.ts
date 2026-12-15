@@ -22,9 +22,12 @@ try {
       config.breachAlertCanaryUrl || `${config.serverUrl}/api/v1/hibp/notify`,
     token: config.hibpNotifyToken.split(",")[0].trim(),
     fetch,
-    sentry: Sentry,
   });
+} catch (error) {
+  // Refused or timed out
+  Sentry.captureException(error);
+  process.exitCode = 1;
 } finally {
-  // Let Sentry flush the check-in
+  // Flush before the process exits
   await Sentry.flush(2000);
 }
