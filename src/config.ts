@@ -90,6 +90,10 @@ export const config = {
   hibpThrottleDelay: getEnvInt("HIBP_THROTTLE_DELAY"),
   hibpApiRoot: getEnvString("HIBP_API_ROOT"),
   hibpNotifyToken: getEnvString("HIBP_NOTIFY_TOKEN"),
+  // In-cluster notify URL; unset uses serverUrl
+  breachAlertCanaryUrl: getEnvString("BREACH_ALERT_CANARY_URL", {
+    fallbackValue: "",
+  }),
   hibpKanonApiRoot: getEnvString("HIBP_KANON_API_ROOT"),
   hibpKanonApiToken: getEnvString("HIBP_KANON_API_TOKEN"),
   hibpBreachDomainBlocklist: getEnvString("HIBP_BREACH_DOMAIN_BLOCKLIST", {
