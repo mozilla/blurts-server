@@ -11,7 +11,7 @@ import { vi, describe, it, beforeEach, expect } from "vitest";
 import * as Sentry from "@sentry/node";
 import { mockLogger } from "../../../test/helpers/mockLogger";
 import { mockMessage } from "../../../test/helpers/pubsub";
-import { CANARY_SENT_MONITOR, breachMessageHandler } from "./emailBreachAlerts";
+import { breachMessageHandler } from "./emailBreachAlerts";
 import { seeds } from "../../../test/db";
 import { createRandomHibpListing as mockBreach } from "../../../apiMocks/mockData";
 import { HibpLikeDbBreach } from "../../../utils/hibp";
@@ -19,6 +19,7 @@ import { type BreachDataService } from "../../../services/BreachDataService";
 import { getSha1 } from "../../../utils/fxa";
 import type { BreachNotificationSubscriber } from "../../../db/models/BreachNotificationSubscriber";
 import { personaAddress } from "../../../app/functions/server/synthetic/personas";
+import { CANARY_SENT_LOG } from "../breachAlertCanary/logMessages";
 
 const mockSubscriber = seeds.breachNotificationSubscriber;
 
@@ -44,7 +45,6 @@ vi.mock("@sentry/node", async (importOriginal) => {
     ...actual,
     captureException: vi.fn(),
     captureMessage: vi.fn(),
-    captureCheckIn: vi.fn(),
     setTag: vi.fn(),
   };
 });
@@ -98,7 +98,6 @@ describe("breachMessageHandler", () => {
 
     expect(res).toEqual({ success: true, errors: 0, notified: 2, skipped: 1 });
     expect(vi.mocked(Sentry.captureMessage)).not.toHaveBeenCalled();
-    expect(vi.mocked(Sentry.captureCheckIn)).not.toHaveBeenCalled();
     expect(subs.findByHashes).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(sendEmail).toHaveBeenCalledWith(
@@ -302,7 +301,6 @@ describe("breachMessageHandler", () => {
 
 describe("breachMessageHandler with synthetic breaches", () => {
   const captureMessageSpy = vi.mocked(Sentry.captureMessage);
-  const captureCheckInSpy = vi.mocked(Sentry.captureCheckIn);
   const canary = personaAddress("canary");
   const realEmail = "someone@example.com";
 
@@ -350,7 +348,7 @@ describe("breachMessageHandler with synthetic breaches", () => {
   }
 
   it("sends to the canary without HIBP or notification rows", async () => {
-    const { result, getBreach, notifications, sendEmail } = run(
+    const { result, getBreach, notifications, sendEmail, logger } = run(
       payload("MonitorSyntheticCanary", [canary]),
       [personaRecipient(canary)],
     );
@@ -371,22 +369,20 @@ describe("breachMessageHandler with synthetic breaches", () => {
       expect.anything(),
       expect.anything(),
     );
-    expect(captureCheckInSpy).toHaveBeenCalledWith({
-      monitorSlug: CANARY_SENT_MONITOR,
-      status: "ok",
-    });
+    expect(logger.info).toHaveBeenCalledWith(CANARY_SENT_LOG);
     expect(captureMessageSpy).not.toHaveBeenCalled();
   });
 
-  it("sends to other personas without a canary check-in", async () => {
+  it("sends to other personas without the canary log", async () => {
     const one = personaAddress("one");
-    const { result, sendEmail } = run(payload("MonitorSyntheticAlpha", [one]), [
-      personaRecipient(one),
-    ]);
+    const { result, sendEmail, logger } = run(
+      payload("MonitorSyntheticAlpha", [one]),
+      [personaRecipient(one)],
+    );
 
     expect((await result).notified).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
-    expect(captureCheckInSpy).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalledWith(CANARY_SENT_LOG);
   });
 
   it("drops non-persona hashes before the lookup", async () => {
@@ -443,8 +439,8 @@ describe("breachMessageHandler with synthetic breaches", () => {
     });
   });
 
-  it("skips the check-in when the canary send fails", async () => {
-    const { result, sendEmail } = run(
+  it("skips the canary log when the send fails", async () => {
+    const { result, sendEmail, logger } = run(
       payload("MonitorSyntheticCanary", [canary]),
       [personaRecipient(canary)],
     );
@@ -456,14 +452,14 @@ describe("breachMessageHandler with synthetic breaches", () => {
       notified: 0,
       skipped: 0,
     });
-    expect(captureCheckInSpy).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalledWith(CANARY_SENT_LOG);
   });
 
   it("warns when a persona hash finds nobody", async () => {
-    const { result } = run(payload("MonitorSyntheticCanary", [canary]));
+    const { result, logger } = run(payload("MonitorSyntheticCanary", [canary]));
 
     expect((await result).notified).toBe(0);
-    expect(captureCheckInSpy).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalledWith(CANARY_SENT_LOG);
     expect(captureMessageSpy).toHaveBeenCalledWith(
       "Synthetic breach emailed nobody",
       {

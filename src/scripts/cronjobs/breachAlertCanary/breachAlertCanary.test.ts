@@ -6,9 +6,14 @@
  * @vitest-environment node
  */
 
-import { vi, describe, it, expect } from "vitest";
-import type * as Sentry from "@sentry/node";
+import { vi, describe, it, expect, beforeEach } from "vitest";
+import { logger } from "../../../app/functions/server/logging";
 import { run } from "./breachAlertCanary";
+import { CANARY_NOTIFY_LOG } from "./logMessages";
+
+vi.mock("../../../app/functions/server/logging", () => ({
+  logger: { info: vi.fn() },
+}));
 
 const URL = "http://monitor-api-endpoint:8080/api/v1/hibp/notify";
 // sha1("monitor-personas+canary@mozilla.com")
@@ -16,14 +21,15 @@ const CANARY_SHA1 = "90850D17400AA999B87CF832043D63801F0DB278";
 
 function setup(response: () => Promise<Response>) {
   const fetchFn = vi.fn<typeof fetch>(response);
-  const sentry = {
-    captureCheckIn: vi.fn().mockReturnValue("check-in-id"),
-  } as unknown as typeof Sentry;
-  const go = () => run({ url: URL, token: "secret", fetch: fetchFn, sentry });
-  return { fetchFn, captureCheckIn: vi.mocked(sentry.captureCheckIn), go };
+  const go = () => run({ url: URL, token: "secret", fetch: fetchFn });
+  return { fetchFn, go };
 }
 
 describe("breach alert canary", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("posts the canary breach for the canary persona", async () => {
     const { fetchFn, go } = setup(async () => new Response(null));
     await go();
@@ -42,42 +48,26 @@ describe("breach alert canary", () => {
     });
   });
 
-  it.each([
-    [200, "ok"],
-    [401, "error"],
-    [403, "error"],
-    [429, "error"],
-    [500, "error"],
-  ])("on a %i, checks in %s", async (status, result) => {
-    const { captureCheckIn, go } = setup(
-      async () => new Response(null, { status }),
-    );
-    await go();
+  it.each([200, 401, 403, 429, 500])(
+    "logs status %i without throwing",
+    async (status) => {
+      const { go } = setup(async () => new Response(null, { status }));
+      await expect(go()).resolves.toBeUndefined();
 
-    expect(captureCheckIn.mock.calls).toEqual([
-      [{ monitorSlug: "breach-alert-canary-notify", status: "in_progress" }],
-      [
-        {
-          checkInId: "check-in-id",
-          monitorSlug: "breach-alert-canary-notify",
-          status: result,
-        },
-      ],
-    ]);
-  });
+      expect(vi.mocked(logger.info)).toHaveBeenCalledWith(CANARY_NOTIFY_LOG, {
+        status,
+      });
+    },
+  );
 
-  it("checks in error and rethrows when fetch fails", async () => {
+  it("rethrows when fetch fails, without a status log", async () => {
     const failure = new TypeError("fetch failed");
-    const { fetchFn, captureCheckIn, go } = setup(async () => {
+    const { fetchFn, go } = setup(async () => {
       throw failure;
     });
 
     await expect(go()).rejects.toBe(failure);
     expect(fetchFn.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
-    expect(captureCheckIn).toHaveBeenLastCalledWith({
-      checkInId: "check-in-id",
-      monitorSlug: "breach-alert-canary-notify",
-      status: "error",
-    });
+    expect(vi.mocked(logger.info)).not.toHaveBeenCalled();
   });
 });

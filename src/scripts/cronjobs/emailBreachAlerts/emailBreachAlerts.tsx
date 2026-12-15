@@ -29,6 +29,7 @@ import {
   getPersona,
   isPersonaHash,
 } from "../../../app/functions/server/synthetic/personas";
+import { CANARY_SENT_LOG } from "../breachAlertCanary/logMessages";
 
 type BreachNotifiableResponse = {
   shouldNotify: boolean;
@@ -57,9 +58,6 @@ const noopNotificationsRepo: typeof NotificationsRepo = {
   markEmailAsNotified: async () => [],
   isSubscriberNotifiedForBreach: async () => false,
 };
-
-// Sentry Crons monitor for canary sends
-export const CANARY_SENT_MONITOR = "breach-alert-canary-sent";
 
 /**
  * Validates breach payload conforms to expected schema
@@ -292,10 +290,7 @@ export async function breachMessageHandler(
         isSynthetic &&
         getPersona(recipient.primary_email)?.slug === "canary"
       ) {
-        sentry?.captureCheckIn({
-          monitorSlug: CANARY_SENT_MONITOR,
-          status: "ok",
-        });
+        logger.info(CANARY_SENT_LOG);
       }
     } catch (error) {
       logger.error("Failed to notify user of breach: ", error);
