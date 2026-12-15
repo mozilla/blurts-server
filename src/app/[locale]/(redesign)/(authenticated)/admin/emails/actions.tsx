@@ -72,6 +72,7 @@ async function send(
     "Test email: " + subject,
     await renderEmail(template),
     {
+      emailType: "admin-test",
       plaintext: options?.plaintextVersion,
       ...(options?.oneClickUrl && {
         oneClickUnsubscribe: { url: options?.oneClickUrl },

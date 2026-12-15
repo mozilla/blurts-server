@@ -236,6 +236,7 @@ export const authOptions: AuthOptions = {
                 breaches={unsafeBreachesForEmail}
               />,
             ),
+            { emailType: "signup-report" },
           );
         } else {
           logger.warn("no_existing_user_or_email", {

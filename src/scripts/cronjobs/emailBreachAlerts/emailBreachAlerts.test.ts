@@ -101,6 +101,12 @@ describe("breachMessageHandler", () => {
     expect(vi.mocked(Sentry.captureCheckIn)).not.toHaveBeenCalled();
     expect(subs.findByHashes).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      expect.any(String),
+      expect.objectContaining({ emailType: "breach-alert" }),
+    );
     expect(notifications.addEmailNotification).toHaveBeenCalledTimes(2);
     expect(notifications.markEmailAsNotified).toHaveBeenCalledTimes(2);
   });
