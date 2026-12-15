@@ -10,6 +10,7 @@ import { isServable } from "../firefoxApiBreaches";
 import {
   SYNTHETIC_BREACHES,
   SYNTHETIC_BREACH_PREFIX,
+  isSyntheticBreachName,
   syntheticBreach,
 } from "./breaches";
 
@@ -93,5 +94,20 @@ describe("syntheticBreach", () => {
     expect(breach.Title).toBe("MonitorSyntheticTest");
     expect(breach.IsSensitive).toBe(true);
     expect(breach.IsVerified).toBe(true);
+  });
+});
+
+describe("isSyntheticBreachName", () => {
+  it("matches the prefix, case-insensitively", () => {
+    expect(isSyntheticBreachName("MonitorSyntheticAlpha")).toBe(true);
+    expect(isSyntheticBreachName("monitorsyntheticalpha")).toBe(true);
+    expect(isSyntheticBreachName("MonitorSyntheticUnknown")).toBe(true);
+    expect(isSyntheticBreachName("MonitorSynthetic")).toBe(true);
+  });
+
+  it("rejects real breach names", () => {
+    expect(isSyntheticBreachName("Adobe")).toBe(false);
+    expect(isSyntheticBreachName("")).toBe(false);
+    expect(isSyntheticBreachName("XMonitorSynthetic")).toBe(false);
   });
 });

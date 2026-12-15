@@ -5,11 +5,13 @@
 // @vitest-environment node
 
 import { describe, it, expect } from "vitest";
+import { getSha1 } from "../../../../utils/fxa";
 import { SYNTHETIC_BREACHES } from "./breaches";
 import {
   PERSONAS,
   getPersona,
   getPersonaEmails,
+  isPersonaHash,
   personaAddress,
 } from "./personas";
 
@@ -93,5 +95,22 @@ describe("getPersona", () => {
     expect(getPersona("someone@example.com")).toBeUndefined();
     expect(getPersona("monitor-personas+unknown@mozilla.com")).toBeUndefined();
     expect(getPersona("monitor-personas@mozilla.com")).toBeUndefined();
+  });
+});
+
+describe("isPersonaHash", () => {
+  it("matches the app's hash of every persona email", () => {
+    for (const address of allAddresses) {
+      expect(isPersonaHash(getSha1(address.toLowerCase()))).toBe(true);
+    }
+  });
+
+  it("expects a lowercase digest", () => {
+    const hash = getSha1(personaAddress("canary")).toUpperCase();
+    expect(isPersonaHash(hash)).toBe(false);
+  });
+
+  it("rejects other hashes", () => {
+    expect(isPersonaHash(getSha1("someone@example.com"))).toBe(false);
   });
 });

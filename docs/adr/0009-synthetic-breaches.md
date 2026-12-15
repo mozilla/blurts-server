@@ -35,7 +35,7 @@ Chosen option: "A typed catalog in code", because it's the only option nothing p
 
 1. Storage: a typed TS catalog in `src/app/functions/server/synthetic/`, never in Postgres or Redis. Public pages, the sitemap and Remote Settings (which reads HIBP directly) can't see it.
 2. Creation: a code fixture. Adding a breach or persona takes a PR.
-3. Gate: the `SyntheticBreaches` flag, never enabled globally, with its allowlist set to the persona emails. We serve synthetic data only if the flag is on for the user AND the user is in the persona catalog.
+3. Gate: the `SyntheticBreaches` flag, never enabled globally, with its allowlist set to the persona emails. We serve synthetic data only if the flag is on for the user AND the user is in the persona catalog. The flag gates the Firefox API only. The alert email path sends synthetic breaches to persona emails and ignores the flag, so the canary needs no allowlist entry.
 4. Inbox: one Google Group, with `+<slug>` addresses for each persona's emails, such as `+some` and `+some-2`.
 5. Reset: self-serve `DELETE /api/firefox/v1/user/breaches/resolutions`, personas only.
 6. Prod: enabled, behind the same gate.

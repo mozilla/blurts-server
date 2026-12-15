@@ -77,7 +77,7 @@ The message is a `{ breachName, hashPrefix, hashSuffixes }` object: the producer
 
 ## Consumer: emailBreachAlerts Container
 
-Entrypoint: [`emailBreachAlerts/index.ts:39`](../../../src/scripts/cronjobs/emailBreachAlerts/index.ts#L39) (`start()`) → [`emailBreachAlerts.tsx:270`](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L270) (`runJob()`) → [`subscriptionHandler.ts:45`](../../../src/scripts/cronjobs/emailBreachAlerts/subscriptionHandler.ts#L45) (`SubscriptionHandler`).
+Entrypoint: [`emailBreachAlerts/index.ts:39`](../../../src/scripts/cronjobs/emailBreachAlerts/index.ts#L39) (`start()`) → [`emailBreachAlerts.tsx`](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx) (`runJob()`) → [`subscriptionHandler.ts:45`](../../../src/scripts/cronjobs/emailBreachAlerts/subscriptionHandler.ts#L45) (`SubscriptionHandler`).
 
 ```mermaid
 sequenceDiagram
@@ -93,6 +93,7 @@ sequenceDiagram
     Topic-->>SH: "message" event (streaming pull, ≤10 in flight)
     SH->>H: messageFn(message)
     H->>H: JSON.parse + validateBreachPayload
+    Note over H: MonitorSynthetic* names resolve from the catalog instead,<br/>and only mail personas (see Synthetic breaches below)
     H->>Breach: getBreach(breachName)
     Breach->>Redis: GET breach catalog (read-through)
     alt cache miss
@@ -121,20 +122,33 @@ sequenceDiagram
     end
 ```
 
-The diagram above shows the per-message ordering and branching. The anchors, plus the startup/subscribe detail the diagram omits:
+The diagram above shows the per-message ordering and branching. The anchors, plus the startup/subscribe detail the diagram omits. Every step after startup is in [`emailBreachAlerts.tsx`](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx):
 
-| Step                                                                                               | Code                                                                                                    |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Startup — read `GCP_PUBSUB_*` env, init email transport / Redis / breach services, call `runJob()` | [index.ts:39](../../../src/scripts/cronjobs/emailBreachAlerts/index.ts#L39)                             |
-| Subscribe — streaming pull, `flowControl.maxMessages = 10`, per-message Sentry isolation scope     | [emailBreachAlerts.tsx:270](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L270) |
-| `breachMessageHandler` entry                                                                       | [emailBreachAlerts.tsx:112](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L112) |
-| Parse + `validateBreachPayload`                                                                    | [emailBreachAlerts.tsx:122](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L122) |
-| `getBreach(breachName)` — read-through cache (see [below](#breach-metadata-cache-redis))           | [emailBreachAlerts.tsx:128](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L128) |
-| `breachIsNotifiable()`                                                                             | [emailBreachAlerts.tsx:135](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L135) |
-| Build hashes from `hashPrefix + hashSuffixes`, `findByHashes()` → recipients                       | [emailBreachAlerts.tsx:157](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L157) |
-| Per recipient: alerts-disabled skip                                                                | [emailBreachAlerts.tsx:170](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L170) |
-| Per recipient: already-notified skip                                                               | [emailBreachAlerts.tsx:180](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L180) |
-| Per recipient: `addEmailNotification` → `sendEmail` → `markEmailAsNotified`                        | [emailBreachAlerts.tsx:194](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx#L194) |
+| Step                                                                                               | Code                                                                        |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Startup — read `GCP_PUBSUB_*` env, init email transport / Redis / breach services, call `runJob()` | [index.ts:39](../../../src/scripts/cronjobs/emailBreachAlerts/index.ts#L39) |
+| Subscribe — streaming pull, `flowControl.maxMessages = 10`, per-message Sentry isolation scope     | `runJob()`                                                                  |
+| `breachMessageHandler` entry                                                                       | `breachMessageHandler()`                                                    |
+| Parse + `validateBreachPayload`                                                                    | `breachMessageHandler()`                                                    |
+| `getBreach(breachName)` — read-through cache (see [below](#breach-metadata-cache-redis))           | `breachMessageHandler()`                                                    |
+| `breachIsNotifiable()`                                                                             | `breachMessageHandler()`                                                    |
+| Build hashes from `hashPrefix + hashSuffixes`, `findByHashes()` → recipients                       | `breachMessageHandler()`                                                    |
+| Per recipient: alerts-disabled skip                                                                | `breachMessageHandler()`                                                    |
+| Per recipient: already-notified skip                                                               | `breachMessageHandler()`                                                    |
+| Per recipient: `addEmailNotification` → `sendEmail` → `markEmailAsNotified`                        | `breachMessageHandler()`                                                    |
+
+### Synthetic breaches
+
+A name starting `MonitorSynthetic`, in any case, is a test breach for persona accounts ([ADR 0009](../../adr/0009-synthetic-breaches.md)). `breachMessageHandler` in [`emailBreachAlerts.tsx`](../../../src/scripts/cronjobs/emailBreachAlerts/emailBreachAlerts.tsx) resolves it from the in-code catalog and never calls `getBreach`, so it never triggers an HIBP sync. An unknown synthetic name is acked with a Sentry warning, since a retry can't find it either.
+
+It then only emails personas, in two passes:
+
+1. Drop hashes that aren't a persona email's, before `findByHashes`.
+2. Drop recipients whose `primary_email` isn't a persona. This catches a real account that added a persona address as a secondary. The address emailed is then always a persona: the primary, or the breached email from pass 1.
+
+Either drop sends a Sentry warning with only the breach name and drop counts. A synthetic message that emails nobody sends another warning with the found, skipped and error counts, so a stopped canary heartbeat comes with a reason. The `SyntheticBreaches` flag gates the Firefox API only; the consumer doesn't read it.
+
+Synthetic breaches have negative Ids and no `breaches` row, so the handler swaps in a no-op `NotificationsRepo`. Nothing goes to `email_notifications`, so the same persona can get the same breach again, which the canary relies on. It also means no idempotency guard: a nack after a partial send re-emails personas. A send to `canary` posts an `ok` check-in to the Sentry Crons monitor `breach-alert-canary-sent`.
 
 ## Breach Metadata Cache (Redis)
 
