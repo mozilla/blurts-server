@@ -13,7 +13,7 @@ export async function renderEmail(emailTemplate: ReactNode): Promise<string> {
   //
   // https://github.com/vercel/next.js/issues/43810#issuecomment-2437931415
   const { renderToStaticMarkup } = await import("react-dom/server");
-  return mjml2html(renderToStaticMarkup(emailTemplate), {
+  const result = await mjml2html(renderToStaticMarkup(emailTemplate), {
     validationLevel: "strict",
     beautify: false,
     // NOTE: Before changing the option to anything else than `minify: false`
@@ -21,5 +21,6 @@ export async function renderEmail(emailTemplate: ReactNode): Promise<string> {
     // https://mozilla-hub.atlassian.net/browse/MNTOR-4050
     minify: false,
     ignoreIncludes: true,
-  }).html;
+  });
+  return result.html;
 }
