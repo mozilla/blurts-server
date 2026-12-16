@@ -52,6 +52,17 @@ const esbuildVersion = (
   .split('"node')[1]
   .split('",')[0];
 
+// Assumes a line like: node_version: "20.20.x"
+const blenderNodeVersion = (
+  (await load(".blender/blender.yml"))
+    .split("\n")
+    .find((line) => line.startsWith("node_version:")) ?? ""
+)
+  .split("node_version:")[1]
+  ?.trim()
+  .replaceAll('"', "")
+  .replaceAll("'", "");
+
 const ghaWorkflowPaths = await readdir(
   resolve(__dirname, "../../../.github/workflows"),
 );
@@ -102,6 +113,7 @@ checkVersion(
 checkVersion("the Dockerfile", dockerFileNodeVersion);
 checkVersion("netlify.toml", netlifyNodeVersion);
 checkVersion("esbuild.cronjobs.json", esbuildVersion);
+checkVersion(".blender/blender.yml", blenderNodeVersion ?? "missing");
 ghaVersions.forEach(([workflow, version]) =>
   checkVersion(`.github/workflows/${workflow}`, version),
 );

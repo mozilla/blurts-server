@@ -21,9 +21,7 @@ export async function register() {
       enableLogs: true,
 
       // Adjust this value in production, or use tracesSampler for greater control
-      tracesSampleRate: ["local", "heroku"].includes(process.env.NODE_ENV)
-        ? 1.0
-        : 0.1,
+      tracesSampleRate: ["local"].includes(process.env.NODE_ENV) ? 1.0 : 0.1,
 
       // Setting this option to true will print useful information to the console while you're setting up Sentry.
       debug: false,
