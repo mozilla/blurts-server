@@ -32,7 +32,7 @@ npx @redocly/cli@2 build-docs openapi.yml -o /tmp/api.html  # read it as the cli
 
 ### Requirements
 
-- [Volta](https://volta.sh/) (installs the correct version of Node and npm)
+- Node, at the version in `.nvmrc`. Any version manager that reads `.nvmrc` works, such as [nvm](https://github.com/nvm-sh/nvm), [fnm](https://github.com/Schniz/fnm), or [mise](https://mise.jdx.dev/).
 - [Postgres](https://www.postgresql.org/) | Note: On a Mac, we recommend downloading the [Postgres.app](https://postgresapp.com/) instead.
 - [Python](https://www.python.org/downloads/) | [With Homebrew](https://docs.brew.sh/Homebrew-and-Python)
 - [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) | k6 load testing tool

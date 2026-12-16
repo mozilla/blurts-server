@@ -3,8 +3,8 @@
   "private": true,
   "description": "Firefox Monitor",
   "engines": {
-    "node": "26.15.x",
-    "npm": "11.21.x"
+    "node": "^26.15.0",
+    "npm": "^11.21.0"
   },
   "type": "module",
   "scripts": {
@@ -54,10 +54,6 @@
   },
   "homepage": "https://github.com/mozilla/blurts-server",
   "license": "MPL-2.0",
-  "volta": {
-    "node": "26.15.0",
-    "npm": "11.21.3"
-  },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1101.0",
     "@aws-sdk/lib-storage": "^3.1101.0",

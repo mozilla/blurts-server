@@ -54,10 +54,13 @@ run, and to result in a failing check if the tests fail.
 Monitor specifies the official Node:Alpine Docker image, which bundles both the minimalistic
 Alpine Linux distribution with the latest version of Node.
 
-GitHub's Dependabot only updates `Dockerfile`, but the Node version is specified in many
-different config files. The PR that Dependabot opens will always fail the lint check because
-the script `./src/scripts/build/checkNodeVersionAlignment.js` will fail if the Node version isn't
-set consistently across all config files.
+`.nvmrc` holds the Node version for everything except Docker. The GitHub Actions workflows and
+Netlify read it. The cron job build (`esbuild.cronjobs.js`) targets whatever Node runs it.
+
+GitHub's Dependabot only updates `Dockerfile`. A Node bump also needs `.nvmrc` and
+`.blender/blender.yml`. The PR that Dependabot opens will fail the lint check
+until they match. The script `./src/scripts/build/checkNodeVersionAlignment.js` checks them. On a
+major upgrade, also update `engines` in `package.json`.
 
 1. clone the branch that Dependabot creates
 
