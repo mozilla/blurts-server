@@ -24,6 +24,7 @@ build({
   format: "esm",
   outdir: "dist/scripts/cronjobs/",
   sourcemap: true,
-  target: "node26.15",
+  // The Docker image builds and runs the cron jobs on the same Node.
+  target: `node${process.versions.node}`,
   packages: "external",
 });
