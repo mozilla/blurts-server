@@ -16,10 +16,6 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "fx-breach-alerts.herokuapp.com/",
-      },
-      {
-        protocol: "https",
         hostname: "monitor-stage.allizom.org",
       },
       {
@@ -105,7 +101,7 @@ const nextConfig = {
       },
     ];
 
-    const noindexEnvs = ["dev", "development", "heroku", "stage"];
+    const noindexEnvs = ["dev", "development", "stage"];
     const noSearchEngineIndex = noindexEnvs.includes(process.env.NODE_ENV);
     if (noSearchEngineIndex) {
       headers.push({

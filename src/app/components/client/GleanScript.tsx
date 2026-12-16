@@ -22,7 +22,7 @@ export const GleanScript = (props: Props) => {
 
     // Glean debugging options can be found here:
     // https://mozilla.github.io/glean/book/reference/debug/index.html
-    if (["local", "heroku", "storybook"].includes(props.channel)) {
+    if (["local", "storybook"].includes(props.channel)) {
       // Enable logging pings to the browser console.
       Glean.setLogPings(true);
       // Tag pings for the Debug Viewer

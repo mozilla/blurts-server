@@ -140,7 +140,7 @@ npm run build
 
 ### Node version alignment check
 
-Runs as a separate CI step after `npm run lint`. The script `src/scripts/build/checkNodeVersionAlignment.js` verifies that the Node version is consistent across `package.json` (volta + engines), `Dockerfile`, `netlify.toml`, esbuild target, and all GitHub Actions workflows. If you update `.github/workflows/` files or `package.json`, ensure the node version stays at `26.15.x`.
+Runs as a separate CI step after `npm run lint`. The script `src/scripts/build/checkNodeVersionAlignment.js` verifies that the Node version is consistent across `package.json` (volta + engines), `Dockerfile`, `netlify.toml`, esbuild target, `.blender/blender.yml`, and all GitHub Actions workflows. If you update `.github/workflows/` files or `package.json`, ensure the node version stays at `26.15.x`.
 
 ## Strategy
 
