@@ -24,6 +24,6 @@ build({
   format: "esm",
   outdir: "dist/scripts/cronjobs/",
   sourcemap: true,
-  target: "node20.20",
+  target: "node26.15",
   packages: "external",
 });
