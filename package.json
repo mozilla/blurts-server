@@ -138,7 +138,7 @@
     "@typescript-eslint/parser": "^8.53.1",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "@vitest/eslint-plugin": "^1.6.28",
+    "@vitest/eslint-plugin": "^1.6.27",
     "@vitest/ui": "^5.1.2",
     "adm-zip": "^0.6.1",
     "esbuild": "0.28.1",
@@ -168,7 +168,7 @@
     "vite-tsconfig-paths": "^6.0.5",
     "vitest": "^5.1.2",
     "vitest-axe": "^0.1.0",
-    "vitest-canvas-mock": "^1.1.4",
+    "vitest-canvas-mock": "^1.2.0",
     "yaml": "^2.8.3"
   },
   "overrides": {

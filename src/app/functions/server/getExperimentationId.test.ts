@@ -128,8 +128,9 @@ describe("getExperimentationId", () => {
   });
 
   it("logs info and returns undefined if next/headers throws", async () => {
-    vi.mock("next/headers", () => {
-      throw new Error("import failed");
+    const error = new Error("headers failed");
+    loadNextHeadersMock.mockResolvedValue({
+      headers: () => Promise.reject(error),
     });
 
     const { getExperimentationIdFromUserSession } =
@@ -139,7 +140,7 @@ describe("getExperimentationId", () => {
     expect(result).toBeUndefined();
     expect(loggerMock.info).toHaveBeenCalledWith(
       "get_experimentation_id_get_x-experimentation-id_header_failed",
-      expect.any(Error),
+      error,
     );
   });
 });
