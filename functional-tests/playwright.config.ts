@@ -183,6 +183,9 @@ export default defineConfig({
     {
       name: "global-teardown",
       testMatch: /global-teardown/,
+      // Deleting accounts is not idempotent: a retry finds the accounts the
+      // first attempt already deleted and fails with a misleading error.
+      retries: 0,
     },
   ],
   /* Folder for test artifacts such as screenshots, videos, traces, etc. */
