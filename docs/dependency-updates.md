@@ -54,7 +54,7 @@ run, and to result in a failing check if the tests fail.
 Monitor specifies the official Node:Alpine Docker image, which bundles both the minimalistic
 Alpine Linux distribution with the latest version of Node.
 
-`.nvmrc` holds the Node version for everything except Docker. The GitHub Actions workflows and
+`.nvmrc` holds the Node version for everything except Docker and BLEnder. The GitHub Actions workflows and
 Netlify read it. The cron job build (`esbuild.cronjobs.js`) targets whatever Node runs it.
 
 GitHub's Dependabot only updates `Dockerfile`. A Node bump also needs `.nvmrc` and
