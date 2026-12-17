@@ -56,9 +56,9 @@ async function deleteTestUserAccounts(browser: Browser) {
 
     await page.goto(manageFxaAccountUrl!);
     await page.getByRole("link", { name: "Delete Account" }).click();
-    const consequenceAcknowledgements = await page
-      .getByTestId("checkbox-container")
-      .all();
+    const acknowledgementLocator = page.getByTestId("checkbox-container");
+    await acknowledgementLocator.first().waitFor();
+    const consequenceAcknowledgements = await acknowledgementLocator.all();
     for (const acknowledgement of consequenceAcknowledgements) {
       await acknowledgement.click();
     }
