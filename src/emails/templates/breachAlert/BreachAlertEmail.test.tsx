@@ -8,7 +8,7 @@ import { render, screen } from "@testing-library/react";
 import Meta, { BreachAlertEmailDefaultStory } from "./BreachAlertEmail.stories";
 import { createRandomHibpListing } from "../../../apiMocks/mockData";
 
-it("lists compromised data", () => {
+it("lists compromised data", async () => {
   const ComposedEmail = composeStory(BreachAlertEmailDefaultStory, Meta);
   render(
     <ComposedEmail
@@ -18,32 +18,34 @@ it("lists compromised data", () => {
     />,
   );
 
-  const datapointListing = screen.getByText("Email addresses and Passwords");
+  const datapointListing = await screen.findByText(
+    "Email addresses and Passwords",
+  );
   expect(datapointListing).toBeInTheDocument();
 });
 
-it("shows the 'Breach details' section title", () => {
+it("shows the 'Breach details' section title", async () => {
   const ComposedEmail = composeStory(BreachAlertEmailDefaultStory, Meta);
   render(<ComposedEmail breach={createRandomHibpListing()} />);
 
-  expect(screen.getByText("Breach details")).toBeInTheDocument();
+  expect(await screen.findByText("Breach details")).toBeInTheDocument();
 });
 
-it("shows the 'Resolve breach on dashboard' button", () => {
+it("shows the 'Resolve breach on dashboard' button", async () => {
   const ComposedEmail = composeStory(BreachAlertEmailDefaultStory, Meta);
   render(<ComposedEmail />);
 
-  const goToDashboardButton = screen.getByRole("link", {
+  const goToDashboardButton = await screen.findByRole("link", {
     name: "Resolve breach on dashboard",
   });
   expect(goToDashboardButton).toBeInTheDocument();
 });
 
-it("uses `product-email` as the utm_medium everywhere", () => {
+it("uses `product-email` as the utm_medium everywhere", async () => {
   const ComposedEmail = composeStory(BreachAlertEmailDefaultStory, Meta);
   render(<ComposedEmail />);
 
-  const links = screen.getAllByRole("link");
+  const links = await screen.findAllByRole("link");
   const linkHrefs = links
     .map((link) => link.getAttribute("href"))
     .filter((attr) => attr !== null);
