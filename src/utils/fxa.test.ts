@@ -29,7 +29,12 @@ vi.mock("../config", async (importOriginal) => {
 import { config } from "../config";
 import { logger } from "../app/functions/server/logging";
 import { incFxaTokenRevoke } from "./metrics";
-import { FxaIntrospectError, introspectToken, revokeOAuthTokens } from "./fxa";
+import {
+  FxaIntrospectError,
+  getSha1,
+  introspectToken,
+  revokeOAuthTokens,
+} from "./fxa";
 
 const TOKEN = "fxa-access-token";
 
@@ -193,5 +198,13 @@ describe("revokeOAuthTokens", () => {
     );
 
     expect(incFxaTokenRevoke).toHaveBeenCalledWith("account-delete", "failure");
+  });
+});
+
+describe("getSha1", () => {
+  it("returns the hex SHA-1 of a string or its bytes", () => {
+    const expected = "63a710569261a24b3766275b7000ce8d7b32e2f7";
+    expect(getSha1("user@example.com")).toBe(expected);
+    expect(getSha1(Buffer.from("user@example.com"))).toBe(expected);
   });
 });
