@@ -7,11 +7,8 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * This script checks that every place we set a Node version matches `.nvmrc`.
- *
- * `.nvmrc` is the source of truth. The GitHub Actions workflows and Netlify
- * read it directly. The files below can't, so they hold their own copy, and
- * this script keeps them in line.
+ * `.nvmrc` is the source of truth. The files below can't read it, so they hold
+ * their own copy, and this script keeps them in line.
  *
  * I've opted to avoid adding e.g. YAML parsers, and just assume specific line
  * formatting, to write the simplest thing that works in the least amount of
@@ -28,7 +25,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const load = (path) => readFile(resolve(__dirname, "../../../", path), "utf-8");
 
 /**
- * @param {string} message - What went wrong.
+ * @param {string} message
  * @returns {never}
  */
 const fail = (message) => {
@@ -57,7 +54,6 @@ const dockerFileNodeVersion =
     .split("FROM node:")[1]
     ?.split("-alpine")[0] ?? "missing";
 
-// Assumes a line like: node_version: "20.20.x"
 const blenderNodeVersion =
   (
     (await load(".blender/blender.yml"))
@@ -70,8 +66,8 @@ const blenderNodeVersion =
     .replaceAll("'", "") ?? "missing";
 
 /**
- * @param {string} source - The file to check.
- * @param {string} version - The version found in that file.
+ * @param {string} source
+ * @param {string} version
  */
 const checkVersion = (source, version) => {
   if (getMinorOnly(version) !== getMinorOnly(nvmrcVersion)) {
@@ -84,7 +80,6 @@ const checkVersion = (source, version) => {
 checkVersion("the Dockerfile", dockerFileNodeVersion);
 checkVersion(".blender/blender.yml", blenderNodeVersion);
 
-// `engines` is a range, so only check that it allows the .nvmrc major version.
 const enginesMajor = packageJson.engines.node.match(/\d+/)?.[0];
 if (enginesMajor !== nvmrcVersion.split(".")[0]) {
   fail(
@@ -92,7 +87,6 @@ if (enginesMajor !== nvmrcVersion.split(".")[0]) {
   );
 }
 
-// Workflows should read .nvmrc, not pin their own version.
 const ghaWorkflowPaths = await readdir(
   resolve(__dirname, "../../../.github/workflows"),
 );

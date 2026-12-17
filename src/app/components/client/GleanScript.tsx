@@ -20,8 +20,6 @@ export const GleanScript = (props: Props) => {
       navigator.doNotTrack !== "1" ||
       document.location.hostname === "localhost";
 
-    // Glean debugging options can be found here:
-    // https://mozilla.github.io/glean/book/reference/debug/index.html
     if (["local", "storybook"].includes(props.channel)) {
       // Enable logging pings to the browser console.
       Glean.setLogPings(true);
