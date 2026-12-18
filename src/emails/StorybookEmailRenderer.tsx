@@ -4,8 +4,10 @@
 
 // We use mjml-browser for Storybook; for real emails, regular mjml should work:
 import mjml2html from "mjml-browser";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+
+type RenderResult = Awaited<ReturnType<typeof mjml2html>>;
 
 export type Props = {
   children: ReactNode;
@@ -17,7 +19,21 @@ export type Props = {
 /* c8 ignore start */
 export const StorybookEmailRenderer = (props: Props) => {
   const rawMjml = renderToStaticMarkup(props.children);
-  const renderResult = mjml2html(rawMjml);
+  const [renderResult, setRenderResult] = useState<RenderResult | null>(null);
+
+  // mjml 5 renders asynchronously.
+  useEffect(() => {
+    let current = true;
+    void mjml2html(rawMjml).then((result) => {
+      if (current) {
+        setRenderResult(result);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [rawMjml]);
+
   return (
     <div className="wrapper">
       <style>{`
@@ -79,8 +95,9 @@ export const StorybookEmailRenderer = (props: Props) => {
         <div className="badge">HTML</div>
         <div
           dangerouslySetInnerHTML={{
-            __html:
-              renderResult.errors.length > 0
+            __html: !renderResult
+              ? ""
+              : renderResult.errors.length > 0
                 ? `
                   <h1>MJML rendering errors:</h1>
                   <ul style="font-family: monospace;">${renderResult.errors.map((error) => `<li>${error.message}</li>`).join("\n")}</ul>
