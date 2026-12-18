@@ -60,7 +60,7 @@ it("checks if the user menu items are interactive", async () => {
 
   // FxA link
   const fxaItem = screen.getByRole("menuitem", {
-    name: /Manage your ⁨Mozilla account⁩/i,
+    name: /Manage your \u2068Mozilla account\u2069/i,
   });
   expect(fxaItem).toBeInTheDocument();
   await user.click(fxaItem);

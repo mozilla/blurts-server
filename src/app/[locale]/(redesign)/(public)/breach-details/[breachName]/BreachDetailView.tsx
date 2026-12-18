@@ -191,8 +191,8 @@ export const BreachDetailsView = (props: Props) => {
                   // which break the link when inserted into the tag.
                   // (For future strings, we can just `getElement` to properly insert
                   // tags into localised strings.)
-                  .replaceAll("⁩", "")
-                  .replaceAll("⁨", ""),
+                  .replaceAll("\u2069", "")
+                  .replaceAll("\u2068", ""),
               }}
             />
           </div>

@@ -88,11 +88,11 @@ it("shows consistent counts in the chart on the fixed tab", async () => {
 
   const fixedCounter = 24;
   const chartElement = screen.getByRole("img", {
-    name: `⁨${fixedCounter}⁩ exposures`,
+    name: `\u2068${fixedCounter}\u2069 exposures`,
   });
   expect(chartElement).toBeInTheDocument();
   const chartCaption = screen.getByText(
-    `This chart shows the total exposures that are fixed (⁨${fixedCounter}⁩ out of ⁨42⁩)`,
+    `This chart shows the total exposures that are fixed (\u2068${fixedCounter}\u2069 out of \u206842\u2069)`,
   );
   expect(chartCaption).toBeInTheDocument();
 });
@@ -127,7 +127,7 @@ it("shows chart tooltip on the action needed tab, non-US user", async () => {
   ).toBeInTheDocument();
 
   const dialogContentPart = screen.getByText(
-    "This chart includes the total number of times we found each type of data exposed across all data breaches for up to ⁨20⁩ email addresses that you are currently monitoring.",
+    "This chart includes the total number of times we found each type of data exposed across all data breaches for up to \u206820\u2069 email addresses that you are currently monitoring.",
   );
   expect(dialogContentPart).toBeInTheDocument();
 });
@@ -141,7 +141,7 @@ it("shows chart tooltip on the fixed tab, non-US user", async () => {
   await user.click(fixedTab);
 
   const chartCaption = screen.getByText(
-    "This chart shows the total exposures that are fixed (⁨0⁩ out of ⁨0⁩)",
+    "This chart shows the total exposures that are fixed (\u20680\u2069 out of \u20680\u2069)",
   );
   expect(chartCaption).toBeInTheDocument();
   const chartTooltip = within(chartCaption).getByRole("button", {

@@ -37,7 +37,7 @@ async function deleteTestUserAccounts(browser: Browser) {
 
     await page.getByRole("button", { name: "Open user menu" }).click();
     const manageAccountLink = page.getByRole("menuitem", {
-      name: "Manage your ⁨Mozilla account⁩",
+      name: "Manage your \u2068Mozilla account\u2069",
       exact: false,
     });
     const manageFxaAccountUrl = await manageAccountLink.getAttribute("href");
@@ -46,7 +46,7 @@ async function deleteTestUserAccounts(browser: Browser) {
 
     await page.getByRole("button", { name: "Delete account" }).click();
     const deleteDialog = page.getByRole("dialog", {
-      name: "Your ⁨Monitor⁩ account will be permanently deleted",
+      name: "Your \u2068Monitor\u2069 account will be permanently deleted",
     });
     const deleteButtonConfirm = deleteDialog.getByRole("button", {
       name: "Delete account",

@@ -26,7 +26,7 @@ it("lets you know when your email was found in known breaches", () => {
   render(<ComposedEmail />);
 
   const introduction = screen.getByText(
-    "Search results for your ⁨example@example.com⁩ account have detected that your email may have been exposed. We recommend you act now to resolve this breach.",
+    "Search results for your \u2068example@example.com\u2069 account have detected that your email may have been exposed. We recommend you act now to resolve this breach.",
   );
   expect(introduction).toBeInTheDocument();
 });
