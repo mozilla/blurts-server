@@ -1,0 +1,21 @@
+info:
+  name: 4. Resolve Bravo
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/user/breaches/resolutions"
+  body:
+    type: json
+    data: |-
+      [
+        { "breachId": "MonitorSyntheticBravo" }
+      ]
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"

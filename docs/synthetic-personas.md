@@ -91,6 +91,7 @@ Firefox looks breach ids up in Remote Settings, which has no records for synthet
 - Credentials for each persona's Firefox account are in a shared 1Password vault. Ask the Monitor team for access.
 - Dev and stage both use FxA stage, so one account signs in to both. Each env keeps its own Monitor state.
 - Prod uses FxA prod, with separate accounts for `none`, `one`, `some` and `canary`.
+- To send requests as a persona from Bruno, see [`bruno/README.md`](../bruno/README.md).
 
 ## How To Get An FxA Access Token
 

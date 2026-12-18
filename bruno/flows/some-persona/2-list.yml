@@ -1,0 +1,29 @@
+info:
+  name: 2. Only Alpha is resolved
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/user/breaches"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+  scripts:
+    - type: tests
+      code: |-
+        const resolved = (id) =>
+          res.body
+            .find((b) => b.id === `MonitorSynthetic${id}`)
+            .breachedAccounts.every((a) => a.resolvedDataClasses.length > 0);
+
+        // Status assertion covers other responses
+        if (res.status === 200) {
+          test("Alpha is resolved", () => expect(resolved("Alpha")).to.equal(true));
+          test("Bravo is not resolved", () => expect(resolved("Bravo")).to.equal(false));
+          test("Charlie is not resolved", () => expect(resolved("Charlie")).to.equal(false));
+        }
