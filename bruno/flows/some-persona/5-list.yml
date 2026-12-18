@@ -1,0 +1,28 @@
+info:
+  name: 5. Bravo is resolved
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/user/breaches"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+  scripts:
+    - type: tests
+      code: |-
+        // Status assertion covers other responses
+        if (res.status === 200) {
+          const bravo = res.body.find((b) => b.id === "MonitorSyntheticBravo");
+
+          test("Bravo is resolved", () => {
+            expect(bravo.breachedAccounts[0].resolvedDataClasses).to.include(
+              "email-addresses",
+            );
+          });
+        }
