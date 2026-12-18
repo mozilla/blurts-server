@@ -32,7 +32,7 @@ npx @redocly/cli@2 build-docs openapi.yml -o /tmp/api.html  # read it as the cli
 
 ### Requirements
 
-- [Volta](https://volta.sh/) (installs the correct version of Node and npm)
+- Node, at the version in `.nvmrc`. Any version manager that reads `.nvmrc` works, such as [nvm](https://github.com/nvm-sh/nvm), [fnm](https://github.com/Schniz/fnm), or [mise](https://mise.jdx.dev/).
 - [Postgres](https://www.postgresql.org/) | Note: On a Mac, we recommend downloading the [Postgres.app](https://postgresapp.com/) instead.
 - [Python](https://www.python.org/downloads/) | [With Homebrew](https://docs.brew.sh/Homebrew-and-Python)
 - [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) | k6 load testing tool
@@ -337,7 +337,7 @@ After running the script, review the changes with `git diff`. If everything look
 
 ## Preview Deployment
 
-We use GCP Cloudrun for dev review – official stage and production apps are built by the Dockerfile and Github Actions. Everything that is merged into `main` will deploy automatically to stage. The ADR for preview deployment can be found [here](https://github.com/mozilla/blurts-server/blob/main/docs/adr/0008-preview-deployment.md)
+There are no per-PR app previews. Netlify builds a Storybook preview for each PR. Stage and production apps are built by the Dockerfile and GitHub Actions. Everything that is merged into `main` will deploy automatically to stage. The ADR for preview deployment can be found [here](https://github.com/mozilla/blurts-server/blob/main/docs/adr/0008-preview-deployment.md)
 
 ## Observability
 
@@ -353,5 +353,3 @@ The infrastructure for viewing traces and metrics locally is automatically set u
 To view metrics locally, visit [Grafana](http://localhost:3000/d/monitor-dashboard/monitor?orgId=1). Some default dashboard panels are seeded. To see traces, navigate to the [Explore] pane in Grafana and select the Tempo datasource. Note that the data won't propagate immediately, so wait a minute if you're not seeing expected activity show up.
 
 _**TODO:** add full deploy process similar to Relay_
-
-_**TODO:** consider whether we can re-enable Heroku Review Apps_

@@ -12,9 +12,6 @@ import { config } from "../config";
 const connectionObj = pgConnectionStr.parse(
   config.databaseUrl,
 ) as Knex.PgConnectionConfig;
-if (config.appEnv === "heroku") {
-  connectionObj.ssl = { rejectUnauthorized: false };
-}
 
 // For runtime, use DATABASE_URL
 const RUNTIME_CONFIG = {
@@ -32,16 +29,7 @@ const TESTS_CONFIG: Knex.Config = {
   connection: testConnectionObj,
 };
 
-let exportConfig = config.nodeEnv === "test" ? TESTS_CONFIG : RUNTIME_CONFIG;
-
-if (config.appEnv === "cloudrun") {
-  connectionObj.ssl = false;
-  connectionObj.host = /** @type {string} */ process.env.PG_HOST;
-  exportConfig = {
-    client: "pg",
-    connection: connectionObj,
-  };
-}
+const exportConfig = config.nodeEnv === "test" ? TESTS_CONFIG : RUNTIME_CONFIG;
 
 /** @returns KnexConfig */
 export default exportConfig;
