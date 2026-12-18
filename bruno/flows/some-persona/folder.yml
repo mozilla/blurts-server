@@ -1,0 +1,13 @@
+info:
+  name: some-persona
+  type: folder
+  seq: 1
+
+# Without this, the app sends no auth.
+request:
+  auth: inherit
+
+docs: |
+  Smoke test for one env, signed in as the `some` persona. Run the folder in order. It ends with a reset, so state is unchanged.
+
+  Steps mirror "Example: a flow on `some`" in [docs/synthetic-personas.md](https://github.com/mozilla/blurts-server/blob/main/docs/synthetic-personas.md).

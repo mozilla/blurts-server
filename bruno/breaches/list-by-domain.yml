@@ -1,0 +1,16 @@
+info:
+  name: List breaches by domain
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/user/breaches?domain={{domain}}"
+  params:
+    - name: domain
+      value: "{{domain}}"
+      type: query
+  auth: inherit
+
+docs: |
+  `listUserBreaches` with `?domain=` in [openapi.yml](https://github.com/mozilla/blurts-server/blob/main/openapi.yml). Set `domain` in the environment.

@@ -1,0 +1,58 @@
+info:
+  name: Persona matches the docs
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/user/breaches"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Env names are <env>-<persona>
+        const persona = bru.getEnvName().split("-").slice(1).join("-") || "me";
+        const ids = Array.isArray(res.body)
+          ? res.body.map((b) => b.id.replace("MonitorSynthetic", ""))
+          : [];
+        const allResolved = () =>
+          res.body.every((b) =>
+            b.breachedAccounts.every((a) => a.resolvedDataClasses.length > 0),
+          );
+        const bulk = Array.from({ length: 50 }, (_, i) =>
+          `Bulk${String(50 - i).padStart(2, "0")}`,
+        );
+
+        // Status first, else errors look like []
+        const listIs = (expected) => {
+          expect(res.status).to.equal(200);
+          expect(ids).to.deep.equal(expected);
+        };
+
+        const checks = {
+          me: () => expect(res.status).to.equal(200),
+          nothing: () => {
+            expect(res.status).to.equal(403);
+            expect(res.body.code).to.equal("no-monitor-account");
+          },
+          incorrect: () => {
+            expect(res.status).to.equal(503);
+            expect(res.body.code).to.equal("unavailable");
+            expect(res.getHeader("retry-after")).to.equal(undefined);
+          },
+          none: () => listIs([]),
+          one: () => listIs(["Alpha"]),
+          some: () => listIs(["Charlie", "Bravo", "Alpha"]),
+          "too-many": () => listIs(bulk),
+          done: () => {
+            listIs(["Charlie", "Bravo", "Alpha"]);
+            expect(allResolved()).to.equal(true);
+          },
+        };
+
+        test(`${persona} matches the docs`, () => {
+          expect(checks, `unknown persona ${persona}`).to.have.property(persona);
+          checks[persona]();
+        });

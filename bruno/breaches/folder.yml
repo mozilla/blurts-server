@@ -1,0 +1,13 @@
+info:
+  name: breaches
+  type: folder
+  seq: 1
+
+# Without this, the app sends no auth.
+request:
+  auth: inherit
+
+docs: |
+  One request per operation in [openapi.yml](https://github.com/mozilla/blurts-server/blob/main/openapi.yml). Each request's Docs tab names its `operationId`.
+
+  **Warning:** `Resolve breaches` on a real account cannot be undone. Only personas can reset.

@@ -1,0 +1,5 @@
+name: dev-none
+extends: dev-me
+variables:
+  - name: fxaToken
+    value: "{{process.env.FXA_TOKEN_STAGE_NONE}}"

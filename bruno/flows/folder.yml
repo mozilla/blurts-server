@@ -1,0 +1,14 @@
+info:
+  name: flows
+  type: folder
+  seq: 2
+
+# Without this, the app sends no auth.
+request:
+  auth: inherit
+
+docs: |
+  Folders of requests that run in order and check each response. Right click a folder, then Run.
+
+  - `some-persona`: smoke test that one env works end to end. Pick a `some` environment, e.g. `stage-some`.
+  - `persona-check`: read only. Checks the selected persona matches the docs. `bruno/check-personas.sh <env>` runs it for every persona.

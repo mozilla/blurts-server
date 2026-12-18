@@ -1,0 +1,5 @@
+name: prod-some
+extends: prod-me
+variables:
+  - name: fxaToken
+    value: "{{process.env.FXA_TOKEN_PROD_SOME}}"
