@@ -27,21 +27,25 @@ it("opens and closes the app picker", async () => {
   const ComposedDashboard = composeStory(AppPickerDefault, Meta);
   const { container } = render(<ComposedDashboard />);
   expect(
-    screen.queryByRole("menu", { name: "⁨Mozilla⁩ apps and services" }),
+    screen.queryByRole("menu", {
+      name: "\u2068Mozilla\u2069 apps and services",
+    }),
   ).not.toBeInTheDocument();
 
   const appPickerTrigger = screen.getByRole("button", {
-    name: "⁨Mozilla⁩ apps and services",
+    name: "\u2068Mozilla\u2069 apps and services",
   });
 
   await user.click(appPickerTrigger);
   expect(
-    screen.getByRole("menu", { name: "⁨Mozilla⁩ apps and services" }),
+    screen.getByRole("menu", { name: "\u2068Mozilla\u2069 apps and services" }),
   ).toBeInTheDocument();
 
   await user.click(container);
   expect(
-    screen.queryByRole("menu", { name: "⁨Mozilla⁩ apps and services" }),
+    screen.queryByRole("menu", {
+      name: "\u2068Mozilla\u2069 apps and services",
+    }),
   ).not.toBeInTheDocument();
 });
 
@@ -51,7 +55,7 @@ it("fires a GA event when an app link is clicked", async () => {
   render(<ComposedAppPicker />);
 
   const trigger = screen.getByRole("button", {
-    name: "⁨Mozilla⁩ apps and services",
+    name: "\u2068Mozilla\u2069 apps and services",
   });
   await user.click(trigger);
 
@@ -71,12 +75,12 @@ it("fires a GA event when the 'By Mozilla' link is clicked", async () => {
   render(<ComposedAppPicker />);
 
   const trigger = screen.getByRole("button", {
-    name: "⁨Mozilla⁩ apps and services",
+    name: "\u2068Mozilla\u2069 apps and services",
   });
   await user.click(trigger);
 
   const mozillaLink = screen.getByRole("menuitem", {
-    name: "Made by ⁨Mozilla⁩",
+    name: "Made by \u2068Mozilla\u2069",
   });
   await user.click(mozillaLink);
 
@@ -93,7 +97,7 @@ it("activates a link with Enter or Space via keyboard navigation", async () => {
   render(<ComposedAppPicker />);
 
   const trigger = screen.getByRole("button", {
-    name: "⁨Mozilla⁩ apps and services",
+    name: "\u2068Mozilla\u2069 apps and services",
   });
   trigger.focus();
 
