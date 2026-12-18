@@ -1,0 +1,12 @@
+info:
+  name: List breaches
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/user/breaches"
+  auth: inherit
+
+docs: |
+  `listUserBreaches` in [openapi.yml](https://github.com/mozilla/blurts-server/blob/main/openapi.yml).

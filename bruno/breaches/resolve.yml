@@ -1,0 +1,20 @@
+info:
+  name: Resolve breaches
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/user/breaches/resolutions"
+  body:
+    type: json
+    data: |-
+      [
+        { "breachId": "MonitorSyntheticBravo" }
+      ]
+  auth: inherit
+
+docs: |
+  `createBreachResolutions` in [openapi.yml](https://github.com/mozilla/blurts-server/blob/main/openapi.yml).
+
+  **Warning:** on a real account this cannot be undone. Only personas can reset.

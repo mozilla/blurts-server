@@ -1,0 +1,83 @@
+opencollection: 1.0.0
+
+info:
+  name: Monitor Firefox API
+  version: "1"
+
+request:
+  auth:
+    type: bearer
+    token: "{{fxaToken}}"
+  scripts:
+    - type: before-request
+      code: |-
+        // Fetch a token when missing or expiring
+        const envName = bru.getEnvName();
+        if (!envName) throw new Error("Pick an environment, e.g. stage-some.");
+        // Names reach a shell, so allow only these
+        if (!/^(local|dev|stage|prod)-[a-z]+(-[a-z]+)*$/.test(envName)) {
+          throw new Error(`Environment ${envName} isn't <server>-<account>.`);
+        }
+        const [server, ...rest] = envName.split("-");
+        const account = rest.join("-");
+        const fxaEnv = server === "prod" ? "PROD" : "STAGE";
+        const key = `FXA_TOKEN_${fxaEnv}_${account.toUpperCase().replace(/-/g, "_")}`;
+        const cacheKey = `token_${key}`;
+
+        // FxA tokens are JWTs with an exp claim
+        const expiresSoon = (token) => {
+          try {
+            let part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+            part += "=".repeat((4 - (part.length % 4)) % 4);
+            return JSON.parse(atob(part)).exp * 1000 < Date.now() + 5 * 60 * 1000;
+          } catch (e) {
+            return true;
+          }
+        };
+
+        // getVar on a missing name shows an unresolved warning
+        let token =
+          (bru.hasVar(cacheKey) && bru.getVar(cacheKey)) || bru.getProcessEnv(key);
+        if (!token || expiresSoon(token)) {
+          const args = ["--env", server, ...(account === "me" ? ["--me"] : ["--persona", account])];
+          const cmd = `uv run get-token.py ${args.join(" ")}`;
+          if (bru.isSafeMode()) {
+            throw new Error(
+              `No valid ${key}. Switch this collection to Developer Mode, or run in bruno/: ${cmd}`,
+            );
+          }
+          const { execFileSync } = require("child_process");
+          // A login shell finds uv and op when Bruno starts from the Dock
+          const shell = require("os").userInfo().shell || "/bin/sh";
+          try {
+            // Args stay separate, never parsed as code
+            const out = execFileSync(
+              shell,
+              ["-lc", 'exec uv run get-token.py "$@" --print', "get-token", ...args],
+              { cwd: bru.cwd(), encoding: "utf8", timeout: 120000 },
+            );
+            // Profile scripts may print first; token's last
+            token = out.trim().split("\n").pop().trim();
+          } catch (e) {
+            throw new Error(`get-token.py failed for ${envName}: ${e.stderr || e.message}`);
+          }
+          bru.setVar(cacheKey, token);
+        }
+        req.setHeader("Authorization", `Bearer ${token}`);
+
+docs:
+  content: |
+    Requests for Monitor's Firefox API, `/api/firefox/v1`.
+
+    Pick an environment named `<server>-<account>`, e.g. `stage-some`, or `stage-me` for your own account. In Developer Mode, the collection fetches a token for it before each request.
+
+    - Contract: [openapi.yml](https://github.com/mozilla/blurts-server/blob/main/openapi.yml)
+    - Setup and tokens: [bruno/README.md](https://github.com/mozilla/blurts-server/blob/main/bruno/README.md)
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
+      - images

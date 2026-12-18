@@ -1,0 +1,5 @@
+name: stage-done
+extends: stage-me
+variables:
+  - name: fxaToken
+    value: "{{process.env.FXA_TOKEN_STAGE_DONE}}"
