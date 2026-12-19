@@ -2,9 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-
-# Breach Data Classes
-
 academic-records = Академические записи
 account-balances = Остатки на счетах
 address-book-contacts = Контакты адресной книги
@@ -135,7 +132,7 @@ phone-numbers = Телефонные номера
 photos = Фотографии
 physical-addresses = Физические адреса
 physical-attributes = Физиологические особенности
-pins = PIN-коды
+pins = ПИН-коды
 places-of-birth = Места рождения
 political-donations = Политические пожертвования
 political-views = Политические взгляды
@@ -157,7 +154,7 @@ sexual-fetishes = Сексуальные фетиши
 sexual-orientations = Сексуальные ориентации
 shipment-tracking-numbers = Номера для отслеживания посылки
 smoking-habits = Зависимости от курения
-sms-messages = SMS-сообщения
+sms-messages = СМС-сообщения
 social-connections = Социальные связи
 social-media-profiles = Профили социальных сетей
 social-security-numbers = Номера социального страхования
