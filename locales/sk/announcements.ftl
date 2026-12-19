@@ -15,16 +15,12 @@ announcement-dialog-trigger-alt = Otvorené oznámenia
 announcement-dialog-alt = Zoznam oznámení
 announcement-small-img-alt = Ikona oznámenia
 announcement-big-img-alt = Obrázok oznámenia
-
-# between announcement- and -title or -description is the announcement_id.
-
 # Variables:
 # $emailAddressesCount (string) - number of email addresses allowed for data breach monitoring
 announcement-free-data-breach-monitoring-title =
     { $emailAddressesCount ->
         [one] Získajte bezplatné monitorovanie únikov údajov pre až { $emailAddressesCount } e‑mailovú adresu.
         [few] Získajte bezplatné monitorovanie únikov údajov pre až { $emailAddressesCount } e‑mailové adresy.
-        [many] Získajte bezplatné monitorovanie únikov údajov pre až { $emailAddressesCount } e‑mailových adries.
        *[other] Získajte bezplatné monitorovanie únikov údajov pre až { $emailAddressesCount } e‑mailových adries.
     }
 announcement-free-data-breach-monitoring-description = Pomôžte chrániť svoje informácie pomocou monitorovania únikov údajov. { -brand-monitor } vás upozorní, ak sa vaše informácie objavia v prípade úniku údajov.

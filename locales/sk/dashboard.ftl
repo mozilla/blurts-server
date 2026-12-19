@@ -2,9 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-
-# Chart summarizing total exposures
-
 # The number inside <nr> will be displayed in a large font,
 # the label inside <label> will be shown underneath, in a smaller font.
 # Variables:
@@ -13,7 +10,6 @@ exposure-chart-heading =
     { $nr ->
         [one] <nr>{ $nr }</nr><label>odhalenie</label>
         [few] <nr>{ $nr }</nr><label>odhalenia</label>
-        [many] <nr>{ $nr }</nr><label>odhalení</label>
        *[other] <nr>{ $nr }</nr><label>odhalení</label>
     }
 # Variables:
@@ -39,7 +35,6 @@ modal-active-number-of-exposures-part-one-all =
     { $limit ->
         [one] Tento graf obsahuje celkový počet odhalení pre každý typ údajov v rámci všetkých únikov údajov pre { $limit } e‑mailovú adresu, ktorú momentálne monitorujete.
         [few] Tento graf obsahuje celkový počet odhalení pre každý typ údajov v rámci všetkých únikov údajov až pre { $limit } e‑mailové adresy, ktoré momentálne monitorujete.
-        [many] Tento graf obsahuje celkový počet odhalení pre každý typ údajov v rámci všetkých únikov údajov až pre { $limit } e‑mailových adries, ktoré momentálne monitorujete.
        *[other] Tento graf obsahuje celkový počet odhalení pre každý typ údajov v rámci všetkých únikov údajov až pre { $limit } e‑mailových adries, ktoré momentálne monitorujete.
     }
 modal-active-number-of-exposures-part-two = Ak máte napríklad 10 kontaktov so svojím telefónnym číslom, môže to znamenať, že jedno telefónne číslo je zverejnené na 10 rôznych stránkach, alebo to môže znamenať, že na 5 rôznych stránkach boli odhalené 2 rôzne telefónne čísla.
@@ -63,7 +58,6 @@ dashboard-exposures-area-description-all-line1 =
     { $exposures_unresolved_num ->
         [one] Našli sme { $exposures_unresolved_num } odhalenie vašich údajov.
         [few] Našli sme { $exposures_unresolved_num } odhalenia vašich údajov.
-        [many] Našli sme { $exposures_unresolved_num } odhalení vašich údajov.
        *[other] Našli sme { $exposures_unresolved_num } odhalení vašich údajov.
     }
 # Note: this line follows dashboard-exposures-area-description-all-line1.
@@ -73,7 +67,6 @@ dashboard-exposures-area-description-all-line2 =
     { $data_breach_unresolved_num ->
         [one] Objavili sa pri { $data_breach_unresolved_num } úniku údajov.
         [few] Objavili sa pri { $data_breach_unresolved_num } únikoch údajov.
-        [many] Objavili sa pri { $data_breach_unresolved_num } únikoch údajov.
        *[other] Objavili sa pri { $data_breach_unresolved_num } únikoch údajov.
     }
 dashboard-fixed-area-headline-all = Pozrite si všetky odhalenia, ktoré sú vyriešené
@@ -104,7 +97,6 @@ dashboard-top-banner-non-us-protect-your-data-description-line1 =
     { $exposures_unresolved_num ->
         [one] Našli sme { $exposures_unresolved_num } odhalenie vašich údajov.
         [few] Našli sme { $exposures_unresolved_num } odhalenia vašich údajov.
-        [many] Našli sme { $exposures_unresolved_num } odhalení vašich údajov.
        *[other] Našli sme { $exposures_unresolved_num } odhalení vašich údajov.
     }
 # Note: this line is preceded by `dashboard-top-banner-non-us-protect-your-data-description-line1`.
@@ -114,7 +106,6 @@ dashboard-top-banner-non-us-protect-your-data-description-line2 =
     { $data_breach_unresolved_num ->
         [one] Našli sme { $data_breach_unresolved_num } odhalenie vašich údajov. Prevedieme vás krokmi, pomocou ktorých vykonáte nápravu.
         [few] Našli sme { $data_breach_unresolved_num } odhalenia vašich údajov. Prevedieme vás krokmi, pomocou ktorých vykonáte nápravu.
-        [many] Našli sme { $data_breach_unresolved_num } odhalení vašich údajov. Prevedieme vás krokmi, pomocou ktorých vykonáte nápravu.
        *[other] Našli sme { $data_breach_unresolved_num } odhalení vašich údajov. Prevedieme vás krokmi, pomocou ktorých vykonáte nápravu.
     }
 dashboard-top-banner-no-exposures-found-title = Neboli nájdené žiadne odhalenia
@@ -126,13 +117,9 @@ dashboard-top-banner-non-us-your-data-is-protected-description =
     { $exposures_resolved_num ->
         [one] Skvelá práca, odhalenie vašich údajov je vyriešené! Budeme pokračovať v monitorovaní a upozorníme vás na akékoľvek nové odhalenia.
         [few] Skvelá práca, všetky odhalenia vašich údajov (celkom { $exposures_resolved_num }) sú vyriešené! Budeme pokračovať v monitorovaní a upozorníme vás na akékoľvek nové odhalenia.
-        [many] Skvelá práca, všetkých { $exposures_resolved_num } odhalení vašich údajov je vyriešených! Budeme pokračovať v monitorovaní a upozorníme vás na akékoľvek nové odhalenia.
        *[other] Skvelá práca, všetkých { $exposures_resolved_num } odhalení vašich údajov je vyriešených! Budeme pokračovať v monitorovaní a upozorníme vás na akékoľvek nové odhalenia.
     }
 dashboard-top-banner-monitor-more-cta = Monitorovať ďalšie e‑maily
-
-# About Exposure Indicators Modal
-
 modal-exposure-status-description-all =
     Hľadáme odhalenia pri všetkých známych únikov údajov.
     Vaše odhalenia budú mať jeden z nasledujúcich stavov:
