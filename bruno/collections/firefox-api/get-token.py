@@ -31,6 +31,10 @@ CLIENT_ID = "5882386c6d801776"
 VAULT = "Firefox Monitor Personas"
 README = "bruno/README.md#fallback-copy-a-token-from-firefox"
 ENV_FILE = Path(__file__).parent / ".env"
+PERSONAS_FILE = (
+    Path(__file__).resolve().parents[3]
+    / "src/app/functions/server/synthetic/personas.json"
+)
 
 FXA = {
     "stage": (
@@ -48,10 +52,14 @@ FXA_ENV = {"local": "stage", "dev": "stage", "stage": "stage", "prod": "prod"}
 
 def personas_on(env: str) -> list[str]:
     """Personas on this Monitor env."""
-    personas = json.loads((Path(__file__).parent / "personas.json").read_text())
     # local signs in with stage accounts
     env = "stage" if env == "local" else env
-    return sorted(name for name, p in personas.items() if env in p["envs"])
+    # canary is our monitoring inbox
+    return [
+        p["slug"]
+        for p in json.loads(PERSONAS_FILE.read_text())
+        if env in p["envs"] and p["slug"] != "canary"
+    ]
 
 
 def op_fields(title: str, *field_ids: str, vault: str | None) -> list[str] | None:

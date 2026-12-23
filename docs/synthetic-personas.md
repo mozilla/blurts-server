@@ -24,10 +24,7 @@ The other design states need no persona:
 - Correct: `POST /user/breaches/resolutions` returns `204` on any persona except `nothing` and `incorrect`.
 - Loading: use your browser's network throttling.
 
-Where to find the details:
-
-- Emails and breaches: `PERSONAS` in [`personas.ts`](../src/app/functions/server/synthetic/personas.ts).
-- Envs, and the exact response to expect after a [reset](#reset): [`personas.json`](../bruno/collections/firefox-api/personas.json), generated from `PERSONAS`.
+Each persona's envs, emails, breaches and seeds (`seedResolutions`, the breaches resolved after a [reset](#reset)) are in [`personas.json`](../src/app/functions/server/synthetic/personas.json). The app and Bruno both read that file.
 
 `some` covers the most cases in one login: a breach on the primary email only, on a secondary only, on both, on an unverified email (so not returned), and one already resolved.
 
@@ -187,14 +184,28 @@ npx @stoplight/prism-cli mock openapi.yml
 Once per env:
 
 1. Create the Google Group and check that `+` addresses deliver.
-2. Create the FxA accounts for each persona in `PERSONAS`. In each of its `envs`, sign in to Monitor, except `nothing`. Add its secondary emails and verify them, except those with `verified: false`.
+2. Create the FxA accounts for each persona in [`personas.json`](../src/app/functions/server/synthetic/personas.json). In each of its `envs`, sign in to Monitor, except `nothing`. Add its secondary emails and verify them, except those with `verified: false`.
 3. In `/admin/feature-flags`, add each persona's primary email to the `FirefoxApi` and `SyntheticBreaches` allow lists. Leave `nothing` and `incorrect` off `FirefoxApi`. The allow lists match case exactly, so add each address exactly as the persona signed up. A persona missing from `SyntheticBreaches` falls back to HIBP and logs `synthetic_breach_flag_off`.
 4. Reset each persona once, so `some` and `done` get their seed resolutions.
 5. Store the credentials in 1Password.
 6. Run `bruno/check-personas.sh <env>` to check the result.
 
-To add a persona or breach, edit `src/app/functions/server/synthetic/` in a PR, update the tables above if needed, then regenerate `personas.json`:
+## For the Monitor team: change a persona
 
-```sh
-npx vitest run src/app/api/firefox/v1/bruno.test.ts -u
-```
+[`personas.json`](../src/app/functions/server/synthetic/personas.json) is the source of truth for personas. Don't copy its facts elsewhere, read the file instead:
+
+- The app, cron jobs and tests use `PERSONAS` from [`personas.ts`](../src/app/functions/server/synthetic/personas.ts), which imports it and adds types.
+- Bruno's persona check and `get-token.py` read it directly.
+
+It is JSON because Bruno scripts and Python can't import TypeScript. We used to keep separate lists for each, and they drifted. The tradeoff is that TypeScript can't catch typos in JSON values, so `personas.test.ts` checks them.
+
+To add a persona:
+
+1. Add it to `personas.json`.
+2. Add its account file in `bruno/environments/`, and its slug to the list in `personas.test.ts`. Tests fail without them.
+3. Add it to the [table above](#personas).
+4. Follow the [setup steps](#for-the-monitor-team-setup) in each of its `envs`.
+
+To add a breach, edit [`breaches.ts`](../src/app/functions/server/synthetic/breaches.ts), and the [breach table](#synthetic-breaches).
+
+The file says how each env should be set up. To check how it is set up, run `bruno/check-personas.sh <env>`.

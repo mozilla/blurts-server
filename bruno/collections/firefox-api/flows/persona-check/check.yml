@@ -12,40 +12,46 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        const persona = bru.getGlobalEnvVar("account");
+        const account = bru.getGlobalEnvVar("account");
         // require() can't load JSON here
         const personas = JSON.parse(
-          require("fs").readFileSync(`${bru.cwd()}/personas.json`, "utf8"),
+          require("fs").readFileSync(
+            `${bru.cwd()}/../../../src/app/functions/server/synthetic/personas.json`,
+            "utf8",
+          ),
         );
-        // Your own account only needs a 200
-        const expected = persona === "me" ? { status: 200 } : personas[persona];
+        const persona = personas.find((p) => p.slug === account);
 
-        const emailsByBreach = (breaches) =>
-          breaches.map((b) => ({
-            id: b.id,
-            emails: b.breachedAccounts.map((a) => a.email.toLowerCase()),
-          }));
+        test(`${account} matches personas.json`, () => {
+          if (account === "me") {
+            expect(res.status).to.equal(200);
+            return;
+          }
+          expect(persona, `unknown persona ${account}`).to.not.equal(undefined);
 
-        test(`${persona} matches personas.json`, () => {
-          expect(expected, `unknown persona ${persona}`).to.not.equal(undefined);
-          expect(res.status).to.equal(expected.status);
-          if (expected.code) {
-            expect(res.body.code).to.equal(expected.code);
+          if (persona.expectError) {
+            expect(res.body.code).to.equal(persona.expectError);
             // Real outages can send one
             expect(res.getHeader("retry-after")).to.equal(undefined);
+            return;
           }
-          if (!expected.body) return;
 
-          expect(emailsByBreach(res.body)).to.deep.equal(
-            emailsByBreach(expected.body),
+          expect(res.status).to.equal(200);
+          const served = res.body.flatMap((b) =>
+            b.breachedAccounts.map((a) => `${a.email.toLowerCase()} ${b.id}`),
           );
+          const expected = [persona.primary, ...persona.secondaries]
+            .filter((e) => e.verified !== false)
+            .flatMap((e) => e.breachNames.map((name) => `${e.address} ${name}`));
+          expect(served.sort()).to.deep.equal(expected.sort());
+
           // Personas are shared, so allow extra resolutions
-          expected.body.forEach((breach, i) =>
-            breach.breachedAccounts.forEach((account, j) =>
-              expect(
-                res.body[i].breachedAccounts[j].resolvedDataClasses,
-                `${breach.id} resolved for ${account.email}, else reset`,
-              ).to.include.members(account.resolvedDataClasses),
-            ),
-          );
+          const seeds = persona.seedResolutions || [];
+          const unresolved = res.body
+            .filter((b) => seeds.includes(b.id))
+            .filter((b) =>
+              b.breachedAccounts.some((a) => a.resolvedDataClasses.length === 0),
+            )
+            .map((b) => b.id);
+          expect(unresolved, "seeds not resolved, reset it").to.deep.equal([]);
         });

@@ -8,5 +8,5 @@ Setup and tokens: [README.md](README.md). The contract is [`openapi.yml`](../ope
 - Never read or print any `.env` here. They hold live tokens.
 - Every `folder.yml` needs `request: auth: inherit`. Without it, the Bruno app sends no token, though the CLI does.
 - The app and CLI can differ. To see what the app sends, temporarily set `baseUrl` in a server environment to a local server that logs headers, with tokens redacted.
-- `src/app/api/firefox/v1/bruno.test.ts` checks this folder against `openapi.yml` and `PERSONAS`.
-- `personas.json` is generated, never edit it. After changing `PERSONAS`, run `npx vitest run src/app/api/firefox/v1/bruno.test.ts -u`.
+- `src/app/api/firefox/v1/bruno.test.ts` checks this folder against `openapi.yml` and [`personas.json`](../src/app/functions/server/synthetic/personas.json).
+- `personas.json` is the only persona list. The app, `get-token.py` and `persona-check` all read it.

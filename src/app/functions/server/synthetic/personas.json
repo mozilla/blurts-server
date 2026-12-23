@@ -1,0 +1,154 @@
+[
+  {
+    "slug": "nothing",
+    "envs": ["dev", "stage"],
+    "primary": {
+      "address": "monitor-personas+nothing@mozilla.com",
+      "breachNames": []
+    },
+    "secondaries": [],
+    "expectError": "no-monitor-account"
+  },
+  {
+    "slug": "none",
+    "envs": ["dev", "stage", "prod"],
+    "primary": {
+      "address": "monitor-personas+none@mozilla.com",
+      "breachNames": []
+    },
+    "secondaries": []
+  },
+  {
+    "slug": "one",
+    "envs": ["dev", "stage", "prod"],
+    "primary": {
+      "address": "monitor-personas+one@mozilla.com",
+      "breachNames": ["MonitorSyntheticAlpha"]
+    },
+    "secondaries": []
+  },
+  {
+    "slug": "some",
+    "envs": ["dev", "stage", "prod"],
+    "primary": {
+      "address": "monitor-personas+some@mozilla.com",
+      "breachNames": ["MonitorSyntheticAlpha", "MonitorSyntheticCharlie"]
+    },
+    "secondaries": [
+      {
+        "address": "monitor-personas+some-2@mozilla.com",
+        "breachNames": ["MonitorSyntheticBravo", "MonitorSyntheticCharlie"]
+      },
+      {
+        "address": "monitor-personas+some-3@mozilla.com",
+        "breachNames": ["MonitorSyntheticDelta"],
+        "verified": false
+      }
+    ],
+    "seedResolutions": ["MonitorSyntheticAlpha"]
+  },
+  {
+    "slug": "too-many",
+    "envs": ["dev", "stage"],
+    "primary": {
+      "address": "monitor-personas+too-many@mozilla.com",
+      "breachNames": [
+        "MonitorSyntheticBulk01",
+        "MonitorSyntheticBulk02",
+        "MonitorSyntheticBulk03",
+        "MonitorSyntheticBulk04",
+        "MonitorSyntheticBulk05",
+        "MonitorSyntheticBulk06",
+        "MonitorSyntheticBulk07",
+        "MonitorSyntheticBulk08",
+        "MonitorSyntheticBulk09",
+        "MonitorSyntheticBulk10",
+        "MonitorSyntheticBulk11",
+        "MonitorSyntheticBulk12",
+        "MonitorSyntheticBulk13",
+        "MonitorSyntheticBulk14",
+        "MonitorSyntheticBulk15",
+        "MonitorSyntheticBulk16",
+        "MonitorSyntheticBulk17",
+        "MonitorSyntheticBulk18",
+        "MonitorSyntheticBulk19",
+        "MonitorSyntheticBulk20",
+        "MonitorSyntheticBulk21",
+        "MonitorSyntheticBulk22",
+        "MonitorSyntheticBulk23",
+        "MonitorSyntheticBulk24",
+        "MonitorSyntheticBulk25"
+      ]
+    },
+    "secondaries": [
+      {
+        "address": "monitor-personas+too-many-2@mozilla.com",
+        "breachNames": [
+          "MonitorSyntheticBulk26",
+          "MonitorSyntheticBulk27",
+          "MonitorSyntheticBulk28",
+          "MonitorSyntheticBulk29",
+          "MonitorSyntheticBulk30",
+          "MonitorSyntheticBulk31",
+          "MonitorSyntheticBulk32",
+          "MonitorSyntheticBulk33",
+          "MonitorSyntheticBulk34",
+          "MonitorSyntheticBulk35",
+          "MonitorSyntheticBulk36",
+          "MonitorSyntheticBulk37",
+          "MonitorSyntheticBulk38",
+          "MonitorSyntheticBulk39",
+          "MonitorSyntheticBulk40",
+          "MonitorSyntheticBulk41",
+          "MonitorSyntheticBulk42",
+          "MonitorSyntheticBulk43",
+          "MonitorSyntheticBulk44",
+          "MonitorSyntheticBulk45",
+          "MonitorSyntheticBulk46",
+          "MonitorSyntheticBulk47",
+          "MonitorSyntheticBulk48",
+          "MonitorSyntheticBulk49",
+          "MonitorSyntheticBulk50"
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "done",
+    "envs": ["dev", "stage"],
+    "primary": {
+      "address": "monitor-personas+done@mozilla.com",
+      "breachNames": ["MonitorSyntheticAlpha", "MonitorSyntheticCharlie"]
+    },
+    "secondaries": [
+      {
+        "address": "monitor-personas+done-2@mozilla.com",
+        "breachNames": ["MonitorSyntheticBravo", "MonitorSyntheticCharlie"]
+      }
+    ],
+    "seedResolutions": [
+      "MonitorSyntheticAlpha",
+      "MonitorSyntheticBravo",
+      "MonitorSyntheticCharlie"
+    ]
+  },
+  {
+    "slug": "incorrect",
+    "envs": ["dev", "stage"],
+    "primary": {
+      "address": "monitor-personas+incorrect@mozilla.com",
+      "breachNames": []
+    },
+    "secondaries": [],
+    "expectError": "unavailable"
+  },
+  {
+    "slug": "canary",
+    "envs": ["stage", "prod"],
+    "primary": {
+      "address": "monitor-personas+canary@mozilla.com",
+      "breachNames": ["MonitorSyntheticCanary"]
+    },
+    "secondaries": []
+  }
+]

@@ -5,7 +5,7 @@
 // Test accounts, one per design state. See ADR 0009
 
 import { createHash } from "crypto";
-import { SYNTHETIC_BREACH_PREFIX as P } from "./breaches";
+import personas from "./personas.json";
 
 export type PersonaEmail = {
   address: string;
@@ -33,76 +33,8 @@ export function personaAddress(local: string): string {
   return `monitor-personas+${local}@mozilla.com`;
 }
 
-function bulkNames(from: number, to: number): string[] {
-  return Array.from(
-    { length: to - from + 1 },
-    (_, index) => `${P}Bulk${String(from + index).padStart(2, "0")}`,
-  );
-}
-
-function email(local: string, breachNames: string[] = []): PersonaEmail {
-  return { address: personaAddress(local), breachNames };
-}
-
-export const PERSONAS: readonly Persona[] = [
-  // Never signed up for Monitor
-  {
-    slug: "nothing",
-    envs: ["dev", "stage"],
-    primary: email("nothing"),
-    secondaries: [],
-    expectError: "no-monitor-account",
-  },
-  {
-    slug: "none",
-    envs: ["dev", "stage", "prod"],
-    primary: email("none"),
-    secondaries: [],
-  },
-  {
-    slug: "one",
-    envs: ["dev", "stage", "prod"],
-    primary: email("one", [`${P}Alpha`]),
-    secondaries: [],
-  },
-  {
-    slug: "some",
-    envs: ["dev", "stage", "prod"],
-    primary: email("some", [`${P}Alpha`, `${P}Charlie`]),
-    secondaries: [
-      email("some-2", [`${P}Bravo`, `${P}Charlie`]),
-      { ...email("some-3", [`${P}Delta`]), verified: false },
-    ],
-    seedResolutions: [`${P}Alpha`],
-  },
-  {
-    slug: "too-many",
-    envs: ["dev", "stage"],
-    primary: email("too-many", bulkNames(1, 25)),
-    secondaries: [email("too-many-2", bulkNames(26, 50))],
-  },
-  {
-    slug: "done",
-    envs: ["dev", "stage"],
-    primary: email("done", [`${P}Alpha`, `${P}Charlie`]),
-    secondaries: [email("done-2", [`${P}Bravo`, `${P}Charlie`])],
-    seedResolutions: [`${P}Alpha`, `${P}Bravo`, `${P}Charlie`],
-  },
-  // Left off the FirefoxApi allowlist
-  {
-    slug: "incorrect",
-    envs: ["dev", "stage"],
-    primary: email("incorrect"),
-    secondaries: [],
-    expectError: "unavailable",
-  },
-  {
-    slug: "canary",
-    envs: ["stage", "prod"],
-    primary: email("canary", [`${P}Canary`]),
-    secondaries: [],
-  },
-];
+// JSON, so Bruno can read it too
+export const PERSONAS = personas as readonly Persona[];
 
 /** Every email of a persona */
 export function getPersonaEmails(persona: Persona): PersonaEmail[] {
