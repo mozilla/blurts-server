@@ -13,7 +13,7 @@ Once per machine, from the root of your `blurts-server` checkout:
 
 1. **Install Bruno** 4.4 or later, from [usebruno.com/downloads](https://www.usebruno.com/downloads) or with `brew install --cask bruno`.
 2. **Install `uv` and the 1Password CLI:** `brew install uv 1password-cli`. In the 1Password app, turn on **Settings > Developer > Integrate with 1Password CLI**, so `op` signs in through the app.
-3. **Get access to two 1Password vaults.** Ask the Monitor team. "Firefox Monitor Personas" holds the persona logins, and "Firefox Monitor" holds the FxA CI WAF token.
+3. **Get access to the "Firefox Monitor Personas" 1Password vault.** Ask the Monitor team. It holds the persona logins and the FxA CI WAF token.
 4. **Open the workspace.** In Bruno, click the workspace name at the top left, e.g. **My Workspace**, then **Open workspace**, and pick this `bruno/` folder. Then click `Monitor Firefox API` in the sidebar. Don't use **Open collection**, which leaves out the accounts.
 
    Free Bruno opens one workspace besides **My Workspace**. If you have another one open, close it first. That keeps its files.
@@ -83,7 +83,7 @@ uv run bruno/collections/firefox-api/get-token.py --env prod --me              #
 
 FxA sits behind a web application firewall (WAF) that blocks scripted logins. FxA gives teams a shared secret, the CI WAF token, which lets a script through. PyFxA sends it as the `fxa-ci` header when `CI_WAF_TOKEN` is set ([PyFxA README](https://github.com/mozilla/PyFxA#readme)).
 
-`get-token.py` reads it from the `FxA CI WAF token (FxA stage)` or `(FxA prod)` item in the "Firefox Monitor" vault, or from `CI_WAF_TOKEN`. Without it, FxA blocks the login, and the script points you to the fallback below.
+`get-token.py` reads it from the `FxA CI WAF token (FxA stage)` or `(FxA prod)` item in the "Firefox Monitor Personas" vault, or from `CI_WAF_TOKEN`. Without it, FxA blocks the login, and the script points you to the fallback below.
 
 The prod item does not exist yet, so on `prod` use the fallback for now.
 

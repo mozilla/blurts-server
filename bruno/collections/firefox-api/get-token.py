@@ -28,8 +28,7 @@ from fxa.tools.bearer import get_bearer_token
 SCOPE = "https://identity.mozilla.com/apps/monitor"
 # Firefox Desktop's public client id, all envs.
 CLIENT_ID = "5882386c6d801776"
-PERSONA_VAULT = "Firefox Monitor Personas"
-WAF_VAULT = "Firefox Monitor"
+VAULT = "Firefox Monitor Personas"
 README = "bruno/README.md#fallback-copy-a-token-from-firefox"
 ENV_FILE = Path(__file__).parent / ".env"
 
@@ -67,9 +66,9 @@ def op_fields(title: str, *field_ids: str, vault: str | None) -> list[str] | Non
 
 def persona_creds(persona: str, fxa_env: str) -> tuple[str, str]:
     title = f"Monitor persona {persona} (FxA {fxa_env})"
-    creds = op_fields(title, "username", "password", vault=PERSONA_VAULT)
+    creds = op_fields(title, "username", "password", vault=VAULT)
     if creds is None:
-        sys.exit(f"Could not read {title!r} from 1Password vault {PERSONA_VAULT!r}.")
+        sys.exit(f"Could not read {title!r} from 1Password vault {VAULT!r}.")
     return creds[0], creds[1]
 
 
@@ -102,7 +101,7 @@ def load_waf_token(fxa_env: str) -> None:
     """PyFxA reads CI_WAF_TOKEN."""
     if os.environ.get("CI_WAF_TOKEN"):
         return
-    token = op_fields(f"FxA CI WAF token (FxA {fxa_env})", "credential", vault=WAF_VAULT)
+    token = op_fields(f"FxA CI WAF token (FxA {fxa_env})", "credential", vault=VAULT)
     if token:
         os.environ["CI_WAF_TOKEN"] = token[0]
     else:
