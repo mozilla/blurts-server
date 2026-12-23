@@ -4,12 +4,35 @@
 
 // @vitest-environment node
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { parse } from "yaml";
+import type { EmailAddressRow, SubscriberRow } from "knex/types/tables";
 
-// Keeps bruno/ in step with openapi.yml.
+vi.mock("../../../../db/tables/emailAddresses", () => ({
+  getUserEmails: vi.fn(),
+}));
+
+vi.mock("../../../../db/tables/featureFlags", () => ({
+  getEnabledFeatureFlags: vi.fn().mockResolvedValue(["SyntheticBreaches"]),
+}));
+
+vi.mock("../../../functions/server/getBreaches", () => ({
+  getBreaches: vi.fn(),
+}));
+
+import { getUserEmails } from "../../../../db/tables/emailAddresses";
+import { getFirefoxUserBreaches } from "../../../functions/server/getFirefoxUserBreaches";
+import { SYNTHETIC_BREACHES } from "../../../functions/server/synthetic/breaches";
+import {
+  PERSONAS,
+  getPersonaEmails,
+  type Persona,
+} from "../../../functions/server/synthetic/personas";
+import { errorResponse } from "../../utils/firefoxApiError";
+
+// Keeps bruno/ matching openapi.yml and PERSONAS.
 
 const root = join(__dirname, "../../../../..");
 const workspaceDir = join(root, "bruno");
@@ -47,6 +70,37 @@ const requests = yamlFiles(join(brunoDir, "breaches"))
       docs: (docs ?? "") as string,
     };
   });
+
+// Skip canary, our monitoring inbox
+const brunoPersonas = PERSONAS.filter(({ slug }) => slug !== "canary");
+
+/** The API's response right after a reset */
+async function expectedResponse(persona: Persona) {
+  if (persona.expectError) {
+    const { status } = errorResponse(persona.expectError, "");
+    return { status, code: persona.expectError };
+  }
+
+  vi.mocked(getUserEmails).mockResolvedValue(
+    persona.secondaries.map(({ address, verified = true }) => ({
+      email: address,
+      verified,
+    })) as EmailAddressRow[],
+  );
+  const seeds = Object.fromEntries(
+    SYNTHETIC_BREACHES.filter(({ Name }) =>
+      persona.seedResolutions?.includes(Name),
+    ).map(({ Id, DataClasses }) => [Id, { resolutionsChecked: DataClasses }]),
+  );
+  const body = await getFirefoxUserBreaches({
+    primary_email: persona.primary.address,
+    primary_verified: true,
+    breach_resolution: Object.fromEntries(
+      getPersonaEmails(persona).map(({ address }) => [address, seeds]),
+    ),
+  } as unknown as SubscriberRow);
+  return { status: 200, body };
+}
 
 describe("Bruno collection", () => {
   // Each test lists what is wrong, so a failure names it.
@@ -127,11 +181,29 @@ describe("Bruno collection", () => {
   // opencollection.yml picks the token from this
   it("sets each account to its own name", () => {
     const accounts = readEnvs(workspaceDir);
-    expect(accounts.length).toBeGreaterThan(0);
     const wrong = accounts
       .filter(({ fileName, env }) => valueOf(env, "account") !== fileName)
       .map(({ fileName }) => fileName);
     expect(wrong).toEqual([]);
+  });
+
+  it("has an account for me and each persona", () => {
+    const accounts = readEnvs(workspaceDir).map(({ fileName }) => fileName);
+    const expected = ["me", ...brunoPersonas.map(({ slug }) => slug)];
+    expect(accounts.sort()).toEqual(expected.sort());
+  });
+
+  // Regenerate: npx vitest run <this file> -u
+  it("has an up to date personas.json", async () => {
+    const responses: Record<string, unknown> = {};
+    for (const persona of brunoPersonas) {
+      responses[persona.slug] = {
+        envs: persona.envs,
+        ...(await expectedResponse(persona)),
+      };
+    }
+    const json = `${JSON.stringify(responses, null, 2)}\n`;
+    await expect(json).toMatchFileSnapshot(join(brunoDir, "personas.json"));
   });
 
   it("lists the collection in the workspace", () => {

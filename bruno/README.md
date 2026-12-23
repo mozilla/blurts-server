@@ -3,7 +3,7 @@
 Requests for Monitor's Firefox API (`/api/firefox/v1`) in [Bruno](https://www.usebruno.com/), an open source API client that stores collections as plain files. Think of this as an alternative to Postman. This README covers Bruno setup and tokens only:
 
 - The API contract (endpoints, fields, error codes) is in [`openapi.yml`](../openapi.yml).
-- The test accounts (personas), their breaches and envs are in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md).
+- The test accounts (personas) are in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md).
 
 The Firefox AI team uses the same setup for their API, see [MLPA Access](https://mozilla-hub.atlassian.net/wiki/spaces/FAAMT/pages/2104721409/MLPA+Access).
 
@@ -22,7 +22,7 @@ Once per machine, from the root of your `blurts-server` checkout:
 
 6. **Pick a server and an account.** Click the environment dropdown at the top right. Pick a server in the **Collection** tab, e.g. `stage`, then an account in the **Global** tab, e.g. `some`. See [Servers and accounts](#servers-and-accounts).
 
-7. **Send a request.** Open `breaches/List breaches` and click **Send**. The first request pauses while it logs in, and 1Password may ask you to approve. You should get `200` and the breaches listed for that persona in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md).
+7. **Send a request.** Open `breaches/List breaches` and click **Send**. The first request pauses while it logs in, and 1Password may ask you to approve. You should get `200` and the breaches listed for that persona in [`personas.json`](collections/firefox-api/personas.json).
 
 8. **Switch accounts.** Pick `one` in the **Global** tab and send again. The server stays `stage`, and the breaches change.
 
@@ -46,7 +46,7 @@ The `me` account uses your own FxA account. For each server you use:
 | You see                                      | Cause and fix                                                                                                                                                      |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Pick an account in the Global tab`          | Pick one at the top right. If the tab is empty, you opened the collection without its workspace, see step 4 of [Quick start](#quick-start).                        |
-| `No ... persona on FxA prod`                 | Prod has fewer personas, see [Servers and accounts](#servers-and-accounts).                                                                                        |
+| `No ... persona on prod`                     | Prod has fewer personas, see [Servers and accounts](#servers-and-accounts).                                                                                        |
 | `No valid FXA_TOKEN_...`                     | The collection is in Safe Mode. Turn on Developer Mode, or run the `get-token.py` command in the message.                                                          |
 | `Set FXA_ME_OP_ITEM_STAGE in ...`            | Add your FxA login's 1Password title or ID to `.env`, see [Your own account](#your-own-account).                                                                   |
 | `Could not read ... from 1Password vault`    | Check that you can open that vault in 1Password, see step 3 of [Quick start](#quick-start).                                                                        |
@@ -62,7 +62,7 @@ The `me` account uses your own FxA account. For each server you use:
 The dropdown at the top right has two tabs, and every request uses one pick from each:
 
 - **Collection** is the server: `local`, `dev`, `stage` or `prod`.
-- **Global** is the account: `me` for your own, or a persona. What each persona returns, and which servers have it, is in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md).
+- **Global** is the account: `me` for your own, or a persona. What each one is for is in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md). Its servers, and the response to expect after a reset, are in [`personas.json`](collections/firefox-api/personas.json). `local` uses the stage accounts.
 
 If a persona has no account for that server, e.g. `nothing` on `prod`, the request stops with an error that lists the ones you can use. In Safe Mode, you see that list when you run the suggested command.
 
@@ -109,7 +109,7 @@ Flows are folders of requests that run in order and check each response. In Brun
 
 ### The `some` persona flow
 
-`flows/some-persona/` resets `some`, checks that only Alpha is resolved and that `?domain=example.com` returns only Alpha, resolves Bravo, checks it, then resets again. It is a smoke test that one env works end to end, with real FxA, feature flags and persona seeds. The unit tests mock those out. It does not cover error cases, which stay in the unit tests.
+`flows/some-persona/` is a smoke test that one env works end to end, with real FxA, feature flags and persona seeds. The unit tests mock those out.
 
 Pick a server and the `some` account. From a terminal, in `bruno/collections/firefox-api/`:
 
@@ -119,7 +119,7 @@ npx @usebruno/cli@4.4.0 run flows/some-persona --env stage --global-env some --s
 
 ### The persona check
 
-`flows/persona-check/` sends one read-only `List breaches` and checks the response matches what [`docs/synthetic-personas.md`](../docs/synthetic-personas.md) says for the selected persona, e.g. `nothing` gets `403 no-monitor-account`.
+`flows/persona-check/` sends one read-only `List breaches` and compares the response to [`personas.json`](collections/firefox-api/personas.json), which is generated from `PERSONAS` in [`personas.ts`](../src/app/functions/server/synthetic/personas.ts). It needs Developer Mode.
 
 After setting up or changing personas on an env, run this from the repo root to check them all, to catch a missed step such as a persona left off a feature flag:
 

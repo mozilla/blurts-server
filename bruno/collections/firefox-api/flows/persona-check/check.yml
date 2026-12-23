@@ -1,5 +1,5 @@
 info:
-  name: Persona matches the docs
+  name: Persona matches personas.json
   type: http
   seq: 1
 
@@ -13,45 +13,39 @@ runtime:
     - type: tests
       code: |-
         const persona = bru.getGlobalEnvVar("account");
-        const ids = Array.isArray(res.body)
-          ? res.body.map((b) => b.id.replace("MonitorSynthetic", ""))
-          : [];
-        const allResolved = () =>
-          res.body.every((b) =>
-            b.breachedAccounts.every((a) => a.resolvedDataClasses.length > 0),
-          );
-        const bulk = Array.from({ length: 50 }, (_, i) =>
-          `Bulk${String(50 - i).padStart(2, "0")}`,
+        // require() can't load JSON here
+        const personas = JSON.parse(
+          require("fs").readFileSync(`${bru.cwd()}/personas.json`, "utf8"),
         );
+        // Your own account only needs a 200
+        const expected = persona === "me" ? { status: 200 } : personas[persona];
 
-        // Status first, else errors look like []
-        const listIs = (expected) => {
-          expect(res.status).to.equal(200);
-          expect(ids).to.deep.equal(expected);
-        };
+        const emailsByBreach = (breaches) =>
+          breaches.map((b) => ({
+            id: b.id,
+            emails: b.breachedAccounts.map((a) => a.email.toLowerCase()),
+          }));
 
-        const checks = {
-          me: () => expect(res.status).to.equal(200),
-          nothing: () => {
-            expect(res.status).to.equal(403);
-            expect(res.body.code).to.equal("no-monitor-account");
-          },
-          incorrect: () => {
-            expect(res.status).to.equal(503);
-            expect(res.body.code).to.equal("unavailable");
+        test(`${persona} matches personas.json`, () => {
+          expect(expected, `unknown persona ${persona}`).to.not.equal(undefined);
+          expect(res.status).to.equal(expected.status);
+          if (expected.code) {
+            expect(res.body.code).to.equal(expected.code);
+            // Real outages can send one
             expect(res.getHeader("retry-after")).to.equal(undefined);
-          },
-          none: () => listIs([]),
-          one: () => listIs(["Alpha"]),
-          some: () => listIs(["Charlie", "Bravo", "Alpha"]),
-          "too-many": () => listIs(bulk),
-          done: () => {
-            listIs(["Charlie", "Bravo", "Alpha"]);
-            expect(allResolved()).to.equal(true);
-          },
-        };
+          }
+          if (!expected.body) return;
 
-        test(`${persona} matches the docs`, () => {
-          expect(checks, `unknown persona ${persona}`).to.have.property(persona);
-          checks[persona]();
+          expect(emailsByBreach(res.body)).to.deep.equal(
+            emailsByBreach(expected.body),
+          );
+          // Personas are shared, so allow extra resolutions
+          expected.body.forEach((breach, i) =>
+            breach.breachedAccounts.forEach((account, j) =>
+              expect(
+                res.body[i].breachedAccounts[j].resolvedDataClasses,
+                `${breach.id} resolved for ${account.email}, else reset`,
+              ).to.include.members(account.resolvedDataClasses),
+            ),
+          );
         });

@@ -44,11 +44,14 @@ FXA = {
 }
 # Monitor env to FxA env.
 FXA_ENV = {"local": "stage", "dev": "stage", "stage": "stage", "prod": "prod"}
-# Persona accounts per FxA env.
-PERSONAS = {
-    "stage": {"nothing", "none", "one", "some", "too-many", "done", "incorrect"},
-    "prod": {"none", "one", "some"},
-}
+
+
+def personas_on(env: str) -> list[str]:
+    """Personas on this Monitor env."""
+    personas = json.loads((Path(__file__).parent / "personas.json").read_text())
+    # local signs in with stage accounts
+    env = "stage" if env == "local" else env
+    return sorted(name for name, p in personas.items() if env in p["envs"])
 
 
 def op_fields(title: str, *field_ids: str, vault: str | None) -> list[str] | None:
@@ -162,12 +165,12 @@ def main() -> None:
 
     fxa_env = FXA_ENV[args.env]
     if args.list:
-        print("\n".join(sorted(PERSONAS[fxa_env])))
+        print("\n".join(personas_on(args.env)))
         return
-    if args.persona and args.persona not in PERSONAS[fxa_env]:
+    if args.persona and args.persona not in personas_on(args.env):
         sys.exit(
-            f"No {args.persona!r} persona on FxA {fxa_env}. "
-            f"Choose from: {', '.join(sorted(PERSONAS[fxa_env]))}."
+            f"No {args.persona!r} persona on {args.env}. "
+            f"Choose from: {', '.join(personas_on(args.env))}."
         )
     who_key = "ME" if args.me else args.persona.upper().replace("-", "_")
     key = f"FXA_TOKEN_{fxa_env.upper()}_{who_key}"
