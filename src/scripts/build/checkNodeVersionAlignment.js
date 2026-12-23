@@ -7,11 +7,12 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * This script checks whether every place we set a Node version is set to the same version.
+ * `.nvmrc` is the source of truth. The files below can't read it, so they hold
+ * their own copy, and this script keeps them in line.
  *
- * I've opted to avoid adding e.g. TOML and YAML parsers, and just assume
- * specific line formatting, to write the simplest thing that works in the least
- * amount of time.
+ * I've opted to avoid adding e.g. YAML parsers, and just assume specific line
+ * formatting, to write the simplest thing that works in the least amount of
+ * time.
  *
  * It is run in `.github/workflows/lint.yaml`.
  */
@@ -23,53 +24,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  */
 const load = (path) => readFile(resolve(__dirname, "../../../", path), "utf-8");
 
-const packageJson = JSON.parse(await load("package.json"));
-const lockFile = JSON.parse(await load("package-lock.json"));
-const dockerFileNodeVersion =
-  (
-    (await load("Dockerfile"))
-      .split("\n")
-      .find((line) => line.startsWith("FROM node:")) ?? ""
-  )
-    .split("FROM node:")[1]
-    ?.split("-alpine")[0] ?? "default-value"; // Provide a safe fallback value
-
-// Yes, we're assuming `netlify.toml` to contain a line in exactly this format:
-//   environment = { NODE_VERSION = "20.12.0", NPM_VERSION = "10.2.4" }
-const netlifyNodeVersion = (
-  (await load("netlify.toml"))
-    .split("\n")
-    .find((line) => line.includes('NODE_VERSION = "')) ?? ""
-)
-  .split('NODE_VERSION = "')[1]
-  .split('", NPM_VERSION')[0];
-
-const esbuildVersion = (
-  (await load("esbuild.cronjobs.js"))
-    .split("\n")
-    .find((line) => line.includes("target:")) ?? ""
-)
-  .split('"node')[1]
-  .split('",')[0];
-
-const ghaWorkflowPaths = await readdir(
-  resolve(__dirname, "../../../.github/workflows"),
-);
-const ghaWorkflows = await Promise.all(
-  ghaWorkflowPaths.map(async (workflowFileName) => [
-    workflowFileName,
-    await load(`.github/workflows/${workflowFileName}`),
-  ]),
-);
-const ghaVersions = ghaWorkflows.flatMap(([filename, contents]) => {
-  return contents
-    .split("\n")
-    .filter((line) => line.includes("node-version:"))
-    .map((line) => [
-      filename,
-      line.split("node-version: ")[1].replaceAll("'", "").replaceAll('"', ""),
-    ]);
-});
+/**
+ * @param {string} message
+ * @returns {never}
+ */
+const fail = (message) => {
+  console.error(`Error: ${message}`);
+  process.exit(1);
+};
 
 /**
  * @param {string} version - The full version string
@@ -80,31 +42,63 @@ const getMinorOnly = (version) => {
   return `${versionParts[0]}.${versionParts[1]}`;
 };
 
+const nvmrcVersion = (await load(".nvmrc")).trim();
+const packageJson = JSON.parse(await load("package.json"));
+
+const dockerFileNodeVersion =
+  (
+    (await load("Dockerfile"))
+      .split("\n")
+      .find((line) => line.startsWith("FROM node:")) ?? ""
+  )
+    .split("FROM node:")[1]
+    ?.split("-alpine")[0] ?? "missing";
+
+const blenderNodeVersion =
+  (
+    (await load(".blender/blender.yml"))
+      .split("\n")
+      .find((line) => line.startsWith("node_version:")) ?? ""
+  )
+    .split("node_version:")[1]
+    ?.trim()
+    .replaceAll('"', "")
+    .replaceAll("'", "") ?? "missing";
+
 /**
- * @param {string} source - The file to check.
- * @param {string} version - The reference Node version.
+ * @param {string} source
+ * @param {string} version
  */
 const checkVersion = (source, version) => {
-  const voltaVersion = packageJson.volta.node;
-  if (getMinorOnly(voltaVersion) !== getMinorOnly(version)) {
-    console.error(
-      `Error: version [${version}] in ${source} does not match the Volta version ([${voltaVersion}]).`,
+  if (getMinorOnly(version) !== getMinorOnly(nvmrcVersion)) {
+    fail(
+      `version [${version}] in ${source} does not match .nvmrc ([${nvmrcVersion}]).`,
     );
-    process.exit(1);
   }
 };
 
-checkVersion("the package.json engines", packageJson.engines.node);
-checkVersion(
-  "the package-lock.json engines",
-  lockFile.packages[""].engines.node,
-);
 checkVersion("the Dockerfile", dockerFileNodeVersion);
-checkVersion("netlify.toml", netlifyNodeVersion);
-checkVersion("esbuild.cronjobs.json", esbuildVersion);
-ghaVersions.forEach(([workflow, version]) =>
-  checkVersion(`.github/workflows/${workflow}`, version),
+checkVersion(".blender/blender.yml", blenderNodeVersion);
+
+const enginesMajor = packageJson.engines.node.match(/\d+/)?.[0];
+if (enginesMajor !== nvmrcVersion.split(".")[0]) {
+  fail(
+    `the package.json engines range [${packageJson.engines.node}] does not match the .nvmrc major version ([${nvmrcVersion}]).`,
+  );
+}
+
+const ghaWorkflowPaths = await readdir(
+  resolve(__dirname, "../../../.github/workflows"),
 );
+for (const workflowFileName of ghaWorkflowPaths) {
+  const contents = await load(`.github/workflows/${workflowFileName}`);
+  if (contents.split("\n").some((line) => line.includes("node-version:"))) {
+    fail(
+      `.github/workflows/${workflowFileName} pins node-version. Use "node-version-file: .nvmrc" instead.`,
+    );
+  }
+}
+
 console.log(
-  `Node version consistently set to [${getMinorOnly(packageJson.volta.node)}] everywhere!`,
+  `Node version consistently set to [${getMinorOnly(nvmrcVersion)}] everywhere!`,
 );
