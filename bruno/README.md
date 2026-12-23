@@ -22,7 +22,7 @@ Once per machine, from the root of your `blurts-server` checkout:
 
 6. **Pick a server and an account.** Click the environment dropdown at the top right. Pick a server in the **Collection** tab, e.g. `stage`, then an account in the **Global** tab, e.g. `some`. See [Servers and accounts](#servers-and-accounts).
 
-7. **Send a request.** Open `breaches/List breaches` and click **Send**. The first request pauses while it logs in, and 1Password may ask you to approve. You should get `200` and the breaches listed for that persona in [`personas.json`](collections/firefox-api/personas.json).
+7. **Send a request.** Open `breaches/List breaches` and click **Send**. The first request pauses while it logs in, and 1Password may ask you to approve. You should get `200` and the breaches listed for that persona in [`personas.json`](../src/app/functions/server/synthetic/personas.json), except any on a `"verified": false` email.
 
 8. **Switch accounts.** Pick `one` in the **Global** tab and send again. The server stays `stage`, and the breaches change.
 
@@ -62,7 +62,7 @@ The `me` account uses your own FxA account. For each server you use:
 The dropdown at the top right has two tabs, and every request uses one pick from each:
 
 - **Collection** is the server: `local`, `dev`, `stage` or `prod`.
-- **Global** is the account: `me` for your own, or a persona. What each one is for is in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md). Its servers, and the response to expect after a reset, are in [`personas.json`](collections/firefox-api/personas.json). `local` uses the stage accounts.
+- **Global** is the account: `me` for your own, or a persona. What each one is for is in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md). Its servers (`envs`), emails and breaches are in [`personas.json`](../src/app/functions/server/synthetic/personas.json). `local` uses the stage accounts.
 
 If a persona has no account for that server, e.g. `nothing` on `prod`, the request stops with an error that lists the ones you can use. In Safe Mode, you see that list when you run the suggested command.
 
@@ -119,7 +119,7 @@ npx @usebruno/cli@4.4.0 run flows/some-persona --env stage --global-env some --s
 
 ### The persona check
 
-`flows/persona-check/` sends one read-only `List breaches` and compares the response to [`personas.json`](collections/firefox-api/personas.json), which is generated from `PERSONAS` in [`personas.ts`](../src/app/functions/server/synthetic/personas.ts). It needs Developer Mode.
+`flows/persona-check/` sends one read-only `List breaches` and checks it against [`personas.json`](../src/app/functions/server/synthetic/personas.json), the same file the app reads. It needs Developer Mode.
 
 After setting up or changing personas on an env, run this from the repo root to check them all, to catch a missed step such as a persona left off a feature flag:
 
