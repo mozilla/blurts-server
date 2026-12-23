@@ -1,0 +1,8 @@
+name: local
+variables:
+  - name: baseUrl
+    description: From servers in openapi.yml
+    value: http://localhost:6060/api/firefox/v1
+  - name: domain
+    description: Used by List breaches by domain
+    value: example.com

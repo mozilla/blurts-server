@@ -40,10 +40,48 @@ describe("PERSONAS", () => {
     ]);
   });
 
-  it("uses the slug address as primary", () => {
+  // The JSON cast hides typos from tsc
+  it("only uses known keys and values", () => {
+    const personaKeys = [
+      "slug",
+      "envs",
+      "primary",
+      "secondaries",
+      "seedResolutions",
+      "expectError",
+    ];
+    const emailKeys = ["address", "breachNames", "verified"];
     for (const persona of PERSONAS) {
-      expect(persona.primary.address).toBe(personaAddress(persona.slug));
+      expect(personaKeys).toEqual(expect.arrayContaining(Object.keys(persona)));
+      expect(["dev", "stage", "prod"]).toEqual(
+        expect.arrayContaining(persona.envs),
+      );
+      expect([undefined, "no-monitor-account", "unavailable"]).toContain(
+        persona.expectError,
+      );
+      for (const personaEmail of getPersonaEmails(persona)) {
+        expect(emailKeys).toEqual(
+          expect.arrayContaining(Object.keys(personaEmail)),
+        );
+        expect([undefined, false]).toContain(personaEmail.verified);
+      }
     }
+  });
+
+  it("numbers each persona's emails", () => {
+    for (const { slug, primary, secondaries } of PERSONAS) {
+      expect(primary.address).toBe(personaAddress(slug));
+      secondaries.forEach(({ address }, index) => {
+        expect(address).toBe(personaAddress(`${slug}-${index + 2}`));
+      });
+    }
+  });
+
+  it("seeds every breach of done", () => {
+    const done = getPersona(personaAddress("done"))!;
+    expect(new Set(done.seedResolutions)).toEqual(
+      new Set(breachNamesOf("done")),
+    );
   });
 
   it("only references breaches in the catalog", () => {

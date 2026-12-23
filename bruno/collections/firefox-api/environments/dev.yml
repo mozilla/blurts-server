@@ -1,0 +1,8 @@
+name: dev
+variables:
+  - name: baseUrl
+    description: From servers in openapi.yml
+    value: https://dev.monitor.nonprod.webservices.mozgcp.net/api/firefox/v1
+  - name: domain
+    description: Used by List breaches by domain
+    value: example.com

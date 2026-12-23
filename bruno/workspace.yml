@@ -1,0 +1,12 @@
+opencollection: 1.0.0
+info:
+  name: Mozilla Monitor
+  type: workspace
+
+collections:
+  - name: Monitor Firefox API
+    path: collections/firefox-api
+
+specs:
+
+docs: ""

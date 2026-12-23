@@ -1,0 +1,8 @@
+name: stage
+variables:
+  - name: baseUrl
+    description: From servers in openapi.yml
+    value: https://monitor-stage.allizom.org/api/firefox/v1
+  - name: domain
+    description: Used by List breaches by domain
+    value: example.com

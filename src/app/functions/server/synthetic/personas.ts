@@ -5,19 +5,27 @@
 // Test accounts, one per design state. See ADR 0009
 
 import { createHash } from "crypto";
-import { SYNTHETIC_BREACH_PREFIX as P } from "./breaches";
+import personas from "./personas.json";
 
 export type PersonaEmail = {
   address: string;
   breachNames: string[];
+  /** Left unverified, so the API ignores it */
+  verified?: false;
 };
+
+type PersonaEnv = "dev" | "stage" | "prod";
 
 export type Persona = {
   slug: string;
+  /** Where its accounts exist */
+  envs: PersonaEnv[];
   primary: PersonaEmail;
   secondaries: PersonaEmail[];
   /** Resolved after a reset */
   seedResolutions?: string[];
+  /** Every call returns this error */
+  expectError?: "no-monitor-account" | "unavailable";
 };
 
 /** monitor-personas+<local>@mozilla.com */
@@ -25,50 +33,8 @@ export function personaAddress(local: string): string {
   return `monitor-personas+${local}@mozilla.com`;
 }
 
-function bulkNames(from: number, to: number): string[] {
-  return Array.from(
-    { length: to - from + 1 },
-    (_, index) => `${P}Bulk${String(from + index).padStart(2, "0")}`,
-  );
-}
-
-function email(local: string, breachNames: string[] = []): PersonaEmail {
-  return { address: personaAddress(local), breachNames };
-}
-
-export const PERSONAS: readonly Persona[] = [
-  { slug: "nothing", primary: email("nothing"), secondaries: [] },
-  { slug: "none", primary: email("none"), secondaries: [] },
-  { slug: "one", primary: email("one", [`${P}Alpha`]), secondaries: [] },
-  {
-    slug: "some",
-    primary: email("some", [`${P}Alpha`, `${P}Charlie`]),
-    secondaries: [
-      email("some-2", [`${P}Bravo`, `${P}Charlie`]),
-      // Left unverified, so the API ignores it
-      email("some-3", [`${P}Delta`]),
-    ],
-    seedResolutions: [`${P}Alpha`],
-  },
-  {
-    slug: "too-many",
-    primary: email("too-many", bulkNames(1, 25)),
-    secondaries: [email("too-many-2", bulkNames(26, 50))],
-  },
-  {
-    slug: "done",
-    primary: email("done", [`${P}Alpha`, `${P}Charlie`]),
-    secondaries: [email("done-2", [`${P}Bravo`, `${P}Charlie`])],
-    seedResolutions: [`${P}Alpha`, `${P}Bravo`, `${P}Charlie`],
-  },
-  // Left off the FirefoxApi allowlist, so 503
-  { slug: "incorrect", primary: email("incorrect"), secondaries: [] },
-  {
-    slug: "canary",
-    primary: email("canary", [`${P}Canary`]),
-    secondaries: [],
-  },
-];
+// JSON, so Bruno can read it too
+export const PERSONAS = personas as readonly Persona[];
 
 /** Every email of a persona */
 export function getPersonaEmails(persona: Persona): PersonaEmail[] {

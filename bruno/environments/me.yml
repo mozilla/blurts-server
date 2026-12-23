@@ -1,0 +1,4 @@
+name: me
+variables:
+  - name: account
+    value: me

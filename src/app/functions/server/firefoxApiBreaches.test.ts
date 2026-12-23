@@ -67,13 +67,10 @@ function makeSubscriber(primary: string): SubscriberRow {
   } as SubscriberRow;
 }
 
-/** Secondary emails, verified unless "-3" */
+/** Secondary emails, all verified */
 function mockSecondaries(...addresses: string[]) {
   vi.mocked(getUserEmails).mockResolvedValue(
-    addresses.map((email) => ({
-      email,
-      verified: !email.includes("-3@"),
-    })) as EmailAddressRow[],
+    addresses.map((email) => ({ email, verified: true })) as EmailAddressRow[],
   );
 }
 
@@ -84,7 +81,12 @@ function mockFlags(...flags: FeatureFlagName[]) {
 /** Every persona email signed up, as in rollout */
 function signUp(slug: string): SubscriberRow {
   const persona = PERSONAS.find((p) => p.slug === slug)!;
-  mockSecondaries(...persona.secondaries.map(({ address }) => address));
+  vi.mocked(getUserEmails).mockResolvedValue(
+    persona.secondaries.map(({ address, verified = true }) => ({
+      email: address,
+      verified,
+    })) as EmailAddressRow[],
+  );
   return makeSubscriber(persona.primary.address);
 }
 

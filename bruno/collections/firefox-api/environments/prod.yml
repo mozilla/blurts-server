@@ -1,0 +1,9 @@
+name: prod
+variables:
+  - name: baseUrl
+    description: From servers in openapi.yml
+    value: https://monitor.mozilla.org/api/firefox/v1
+  - name: domain
+    description: Used by List breaches by domain
+    value: example.com
+# Prod: POST on a real account cannot be undone.

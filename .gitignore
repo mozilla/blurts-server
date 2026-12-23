@@ -78,3 +78,6 @@ next-env.d.ts
 
 # vscode debugger
 .vscode/launch.json
+
+# Bruno tokens, see bruno/README.md
+bruno/**/.env
