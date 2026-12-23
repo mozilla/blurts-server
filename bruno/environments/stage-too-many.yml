@@ -1,5 +1,0 @@
-name: stage-too-many
-extends: stage-me
-variables:
-  - name: fxaToken
-    value: "{{process.env.FXA_TOKEN_STAGE_TOO_MANY}}"

@@ -6,13 +6,14 @@
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import { parse } from "yaml";
 
 // Keeps bruno/ in step with openapi.yml.
 
 const root = join(__dirname, "../../../../..");
-const brunoDir = join(root, "bruno");
+const workspaceDir = join(root, "bruno");
+const brunoDir = join(workspaceDir, "collections/firefox-api");
 const readYaml = (path: string) => parse(readFileSync(path, "utf8"));
 
 function yamlFiles(dir: string): string[] {
@@ -55,7 +56,7 @@ describe("Bruno collection", () => {
         (op) =>
           !requests.some((r) => r.method === op.method && r.path === op.path),
       )
-      .map((op) => `${op.id}: add a request under bruno/breaches/`);
+      .map((op) => `${op.id}: add a request under breaches/`);
     expect(missing).toEqual([]);
   });
 
@@ -83,48 +84,61 @@ describe("Bruno collection", () => {
     expect(unlinked).toEqual([]);
   });
 
-  const envs = yamlFiles(join(brunoDir, "environments")).map((file) =>
-    readYaml(file),
-  );
+  type Environment = {
+    name: string;
+    variables: Array<{ name: string; value: string }>;
+  };
+  const readEnvs = (dir: string) =>
+    yamlFiles(join(dir, "environments")).map((file) => ({
+      fileName: basename(file, ".yml"),
+      env: readYaml(file) as Environment,
+    }));
+  const valueOf = (env: Environment, name: string) =>
+    env.variables.find((v) => v.name === name)?.value;
 
-  it("points base environments at openapi.yml servers", () => {
-    const servers = spec.servers.map((s: { url: string }) => s.url);
-    const wrong = envs
-      .filter((env) => !env.extends)
-      .filter(
-        (env) =>
-          !servers.includes(
-            env.variables.find((v: { name: string }) => v.name === "baseUrl")
-              ?.value,
-          ),
-      )
-      .map((env) => env.name);
+  // The CLI finds environments by file name
+  it("names each environment after its file", () => {
+    const wrong = [...readEnvs(brunoDir), ...readEnvs(workspaceDir)]
+      .filter(({ fileName, env }) => env.name !== fileName)
+      .map(({ fileName }) => fileName);
     expect(wrong).toEqual([]);
   });
 
-  it("only extends environments that exist", () => {
-    const names = envs.map((env) => env.name);
-    const broken = envs
-      .filter((env) => env.extends && !names.includes(env.extends))
-      .map((env) => `${env.name} extends ${env.extends}`);
-    expect(broken).toEqual([]);
-  });
-
-  // opencollection.yml derives the .env key from the name
-  it("names environments <server>-<account> with a matching token key", () => {
-    const wrong = envs
-      .filter((env) => {
-        const match = /^(local|dev|stage|prod)-([a-z-]+)$/.exec(env.name);
-        if (!match) return true;
-        const fxaEnv = match[1] === "prod" ? "PROD" : "STAGE";
-        const account = match[2].toUpperCase().replaceAll("-", "_");
-        const token = env.variables.find(
-          (v: { name: string }) => v.name === "fxaToken",
-        )?.value;
-        return token !== `{{process.env.FXA_TOKEN_${fxaEnv}_${account}}}`;
+  it("has one environment per openapi.yml server", () => {
+    const servers = readEnvs(brunoDir);
+    expect(servers.map(({ fileName }) => fileName).sort()).toEqual([
+      "dev",
+      "local",
+      "prod",
+      "stage",
+    ]);
+    // Descriptions start with e.g. "Production", "Stage"
+    const wrong = servers
+      .filter(({ fileName, env }) => {
+        const server = spec.servers.find((s: { description: string }) =>
+          s.description.toLowerCase().startsWith(fileName),
+        );
+        return valueOf(env, "baseUrl") !== server?.url;
       })
-      .map((env) => env.name);
+      .map(({ fileName }) => fileName);
     expect(wrong).toEqual([]);
+  });
+
+  // opencollection.yml picks the token from this
+  it("sets each account to its own name", () => {
+    const accounts = readEnvs(workspaceDir);
+    expect(accounts.length).toBeGreaterThan(0);
+    const wrong = accounts
+      .filter(({ fileName, env }) => valueOf(env, "account") !== fileName)
+      .map(({ fileName }) => fileName);
+    expect(wrong).toEqual([]);
+  });
+
+  it("lists the collection in the workspace", () => {
+    const { collections } = readYaml(join(workspaceDir, "workspace.yml"));
+    expect(
+      collections.map((c: { path: string }) => join(workspaceDir, c.path)),
+    ).toEqual([brunoDir]);
   });
 
   // The app treats a missing folder auth as none

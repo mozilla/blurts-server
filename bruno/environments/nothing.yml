@@ -1,0 +1,4 @@
+name: nothing
+variables:
+  - name: account
+    value: nothing
