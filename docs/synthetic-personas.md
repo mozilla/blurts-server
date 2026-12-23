@@ -8,67 +8,28 @@ The breaches are synthetic. They exist only in the Monitor code, never in HIBP, 
 
 There is one persona per [design state](https://css-tricks.com/the-nine-states-of-design/). Each persona's primary email is `monitor-personas+<persona>@mozilla.com`, e.g. `monitor-personas+one@mozilla.com`.
 
-| Design state  | Persona     | What you get                                                                                                                | Envs        |
-| ------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Nothing       | `nothing`   | Has a Firefox account but never signed up for Monitor. Every call returns `403` `no-monitor-account`.                       | dev, stage  |
-| None          | `none`      | Signed up, no breaches. `GET` returns `[]`.                                                                                 | all         |
-| One           | `one`       | One email with one breach (Alpha).                                                                                          | all         |
-| Some          | `some`      | Several emails and breaches, one already resolved. See below.                                                               | all         |
-| Too many      | `too-many`  | 50 breaches (Bulk01 to Bulk50), for long lists.                                                                             | dev, stage  |
-| Done          | `done`      | The same breaches as `some`, all resolved.                                                                                  | dev, stage  |
-| Incorrect     | `incorrect` | Every call returns `503` `unavailable`, as during an outage, but without `Retry-After`. Use it for your error and retry UI. | dev, stage  |
-| (not for you) | `canary`    | The inbox for our breach alert monitoring job. Ignore it.                                                                   | stage, prod |
+| Design state  | Persona     | What you get                                                                                                                |
+| ------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Nothing       | `nothing`   | Has a Firefox account but never signed up for Monitor. Every call returns `403` `no-monitor-account`.                       |
+| None          | `none`      | Signed up, no breaches. `GET` returns `[]`.                                                                                 |
+| One           | `one`       | One email with one breach (Alpha).                                                                                          |
+| Some          | `some`      | Several emails and breaches, one already resolved. See below.                                                               |
+| Too many      | `too-many`  | 50 breaches (Bulk01 to Bulk50), for long lists.                                                                             |
+| Done          | `done`      | The same breaches as `some`, all resolved.                                                                                  |
+| Incorrect     | `incorrect` | Every call returns `503` `unavailable`, as during an outage, but without `Retry-After`. Use it for your error and retry UI. |
+| (not for you) | `canary`    | The inbox for our breach alert monitoring job. Ignore it.                                                                   |
 
 The other design states need no persona:
 
 - Correct: `POST /user/breaches/resolutions` returns `204` on any persona except `nothing` and `incorrect`.
 - Loading: use your browser's network throttling.
 
-### `some`
+Where to find the details:
 
-`some` has three emails:
+- Emails and breaches: `PERSONAS` in [`personas.ts`](../src/app/functions/server/synthetic/personas.ts).
+- Envs, and the exact response to expect after a [reset](#reset): [`personas.json`](../bruno/collections/firefox-api/personas.json), generated from `PERSONAS`.
 
-- `monitor-personas+some@mozilla.com`, the primary
-- `monitor-personas+some-2@mozilla.com`, verified
-- `monitor-personas+some-3@mozilla.com`, never verified
-
-| Breach  | Hits which emails | In the response?                      | Resolved after a reset?             |
-| ------- | ----------------- | ------------------------------------- | ----------------------------------- |
-| Alpha   | primary           | yes                                   | yes, so the list starts partly done |
-| Bravo   | `-2`              | yes                                   | no                                  |
-| Charlie | primary and `-2`  | yes, listing both emails              | no                                  |
-| Delta   | `-3` only         | no, the API ignores unverified emails | n/a                                 |
-
-So one login covers primary only, secondary only, both, unverified, and partly resolved.
-
-### `done` and `too-many`
-
-`done` has two emails:
-
-- `monitor-personas+done@mozilla.com`, the primary
-- `monitor-personas+done-2@mozilla.com`, verified
-
-| Breach  | Hits which emails | Resolved after a reset? |
-| ------- | ----------------- | ----------------------- |
-| Alpha   | primary           | yes                     |
-| Bravo   | `-2`              | yes                     |
-| Charlie | primary and `-2`  | yes                     |
-
-The same breaches as `some`, without `-3`, and all resolved.
-
-### `too-many`
-
-`too-many` has two emails:
-
-- `monitor-personas+too-many@mozilla.com`, the primary
-- `monitor-personas+too-many-2@mozilla.com`, verified
-
-| Breach           | Hits which emails |
-| ---------------- | ----------------- |
-| Bulk01 to Bulk25 | primary           |
-| Bulk26 to Bulk50 | `-2`              |
-
-50 breaches, none resolved. The Bulk breaches differ only in name and date, and exist only to make a long list.
+`some` covers the most cases in one login: a breach on the primary email only, on a secondary only, on both, on an unverified email (so not returned), and one already resolved.
 
 ## Synthetic breaches
 
@@ -90,7 +51,7 @@ Firefox looks breach ids up in Remote Settings, which has no records for synthet
 
 - Credentials for each persona's Firefox account are in a shared 1Password vault. Ask the Monitor team for access.
 - Dev and stage both use FxA stage, so one account signs in to both. Each env keeps its own Monitor state.
-- Prod uses FxA prod, with separate accounts for `none`, `one`, `some` and `canary`.
+- Prod uses FxA prod, with separate accounts.
 - To send requests as a persona from Bruno, see [`bruno/README.md`](../bruno/README.md).
 
 ## How To Get An FxA Access Token
@@ -226,9 +187,14 @@ npx @stoplight/prism-cli mock openapi.yml
 Once per env:
 
 1. Create the Google Group and check that `+` addresses deliver.
-2. Create the FxA accounts: 8 on FxA stage, 4 on FxA prod. In each env a persona covers, sign in to Monitor, except `nothing`. Add and verify `-2` emails, but leave `some`'s `-3` unverified.
+2. Create the FxA accounts for each persona in `PERSONAS`. In each of its `envs`, sign in to Monitor, except `nothing`. Add its secondary emails and verify them, except those with `verified: false`.
 3. In `/admin/feature-flags`, add each persona's primary email to the `FirefoxApi` and `SyntheticBreaches` allow lists. Leave `nothing` and `incorrect` off `FirefoxApi`. The allow lists match case exactly, so add each address exactly as the persona signed up. A persona missing from `SyntheticBreaches` falls back to HIBP and logs `synthetic_breach_flag_off`.
 4. Reset each persona once, so `some` and `done` get their seed resolutions.
 5. Store the credentials in 1Password.
+6. Run `bruno/check-personas.sh <env>` to check the result.
 
-To add a persona or breach, edit `src/app/functions/server/synthetic/` in a PR, and update this guide.
+To add a persona or breach, edit `src/app/functions/server/synthetic/` in a PR, update the tables above if needed, then regenerate `personas.json`:
+
+```sh
+npx vitest run src/app/api/firefox/v1/bruno.test.ts -u
+```

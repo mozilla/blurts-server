@@ -8,4 +8,4 @@ request:
   auth: inherit
 
 docs: |
-  Read only. Checks the selected persona returns what [docs/synthetic-personas.md](https://github.com/mozilla/blurts-server/blob/main/docs/synthetic-personas.md) says. Run it with each persona in the Global tab, e.g. `too-many`, after setting up personas on an env.
+  Read only. Checks the selected persona returns what `personas.json` expects. Run it with each persona in the Global tab, e.g. `too-many`, after setting up personas on an env.

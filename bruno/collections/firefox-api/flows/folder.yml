@@ -11,4 +11,4 @@ docs: |
   Folders of requests that run in order and check each response. Right click a folder, then Run.
 
   - `some-persona`: smoke test that one env works end to end. Pick a server and the `some` account.
-  - `persona-check`: read only. Checks the selected persona matches the docs. `bruno/check-personas.sh <env>` runs it for every persona.
+  - `persona-check`: read only. Checks the selected persona matches `personas.json`. `bruno/check-personas.sh <env>` runs it for every persona.

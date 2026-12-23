@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check each persona on one env against docs/synthetic-personas.md.
+# Check one env's personas against personas.json.
 # Usage: bruno/check-personas.sh <dev|stage|prod>
 set -uo pipefail
 cd "$(dirname "$0")/collections/firefox-api"
@@ -21,4 +21,4 @@ if [ ${#failed[@]} -gt 0 ]; then
   echo "Failed: ${failed[*]}" >&2
   exit 1
 fi
-echo "All personas on $env match the docs."
+echo "All personas on $env match personas.json."
