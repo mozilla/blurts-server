@@ -2,28 +2,21 @@
 # Check each persona on one env against docs/synthetic-personas.md.
 # Usage: bruno/check-personas.sh <dev|stage|prod>
 set -uo pipefail
-cd "$(dirname "$0")"
-env=${1:?usage: check-personas.sh <dev|stage|prod>}
-shopt -s nullglob
-files=(environments/"$env"-*.yml)
-[ ${#files[@]} -gt 0 ] || { echo "No environments for $env." >&2; exit 2; }
+cd "$(dirname "$0")/collections/firefox-api"
+case ${1:-} in
+  dev | stage | prod) env=$1 ;;
+  *) echo "usage: check-personas.sh <dev|stage|prod>" >&2; exit 2 ;;
+esac
+personas=$(uv run get-token.py --env "$env" --list) || exit 2
 
 failed=()
-checked=0
-for f in "${files[@]}"; do
-  name=$(basename "$f" .yml)
-  [ "$name" = "$env-me" ] && continue
-  echo "== $name"
-  checked=$((checked + 1))
+for persona in $personas; do
+  echo "== $persona on $env"
   # Developer mode lets the collection fetch tokens
-  npx -y @usebruno/cli@4.4.0 run flows/persona-check --env "$name" --sandbox=developer \
-    || failed+=("$name")
+  npx -y @usebruno/cli@4.4.0 run flows/persona-check --env "$env" \
+    --global-env "$persona" --sandbox=developer || failed+=("$persona")
 done
 
-if [ "$checked" -eq 0 ]; then
-  echo "No personas on $env, only $env-me." >&2
-  exit 2
-fi
 if [ ${#failed[@]} -gt 0 ]; then
   echo "Failed: ${failed[*]}" >&2
   exit 1

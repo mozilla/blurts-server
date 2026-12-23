@@ -9,31 +9,28 @@ The Firefox AI team uses the same setup for their API, see [MLPA Access](https:/
 
 ## Quick start
 
-Once per machine:
+Once per machine, from the root of your `blurts-server` checkout:
 
-1. **Install Bruno** 4.2 or later, from [usebruno.com/downloads](https://www.usebruno.com/downloads) or with `brew install --cask bruno`. Older versions drop the environment inheritance this collection uses.
+1. **Install Bruno** 4.4 or later, from [usebruno.com/downloads](https://www.usebruno.com/downloads) or with `brew install --cask bruno`.
 2. **Install `uv` and the 1Password CLI:** `brew install uv 1password-cli`. In the 1Password app, turn on **Settings > Developer > Integrate with 1Password CLI**, so `op` signs in through the app.
-3. **Get access to the "Firefox Monitor" 1Password vault.** Ask the Monitor team. It holds the persona logins and the FxA CI WAF token.
-4. **Create your `.env`:** `cp bruno/.env.example bruno/.env`. You only need to edit it to use your own account, see [Your own account](#your-own-account).
-5. **Open the collection.** In Bruno, click `+` at the top of the sidebar, then **Open Collection**, pick this `bruno/` folder, then click **Open**.
+3. **Get access to two 1Password vaults.** Ask the Monitor team. "Firefox Monitor Personas" holds the persona logins, and "Firefox Monitor" holds the FxA CI WAF token.
+4. **Open the workspace.** In Bruno, click the workspace name at the top left, e.g. **My Workspace**, then **Open workspace**, and pick this `bruno/` folder. Then click `Monitor Firefox API` in the sidebar. Don't use **Open collection**, which leaves out the accounts.
 
-   ![Open Collection in the + menu](images/open-collection.png)
+   Free Bruno opens one workspace besides **My Workspace**. If you have another one open, close it first. That keeps its files.
 
-6. **Turn on Developer Mode.** Click the shield icon at the top right of the collection and pick **Developer Mode**. This lets the collection fetch tokens for you, see [Tokens](#tokens).
+5. **Turn on Developer Mode.** Click the shield icon at the top right of the collection and pick **Developer Mode**. This lets the collection fetch tokens for you, see [Tokens](#tokens).
 
-   ![Developer Mode in the shield menu](images/developer-mode.png)
+6. **Pick a server and an account.** Click the environment dropdown at the top right. Pick a server in the **Collection** tab, e.g. `stage`, then an account in the **Global** tab, e.g. `some`. See [Servers and accounts](#servers-and-accounts).
 
-7. **Pick an environment and send a request.** Pick e.g. `stage-some` at the top right, open `breaches/List breaches` and click send. The first request pauses while it logs in, and 1Password may ask you to approve.
+7. **Send a request.** Open `breaches/List breaches` and click **Send**. The first request pauses while it logs in, and 1Password may ask you to approve. You should get `200` and the breaches listed for that persona in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md).
 
-   ![The environment dropdown](images/environment.png)
-
-   ![List breaches returning 200](images/first-request.png)
+8. **Switch accounts.** Pick `one` in the **Global** tab and send again. The server stays `stage`, and the breaches change.
 
 ### Your own account
 
-The `<server>-me` environments use your own FxA account. For each server you use:
+The `me` account uses your own FxA account. For each server you use:
 
-1. **Save your FxA login in 1Password** and put its title or item ID in `bruno/.env`. Stage and prod are separate FxA accounts: local, dev and stage use your FxA stage account (`FXA_ME_OP_ITEM_STAGE`), prod uses your FxA prod account (`FXA_ME_OP_ITEM_PROD`).
+1. **Save your FxA login in 1Password** and put its title or item ID in your `.env`. Create that file with `cp bruno/collections/firefox-api/.env.example bruno/collections/firefox-api/.env`, or edit it if it exists. Stage and prod are separate FxA accounts: local, dev and stage use your FxA stage account (`FXA_ME_OP_ITEM_STAGE`), prod uses your FxA prod account (`FXA_ME_OP_ITEM_PROD`).
 2. **Sign in to that server's Monitor website once,** so you have a Monitor account. Without one, every call returns `403 no-monitor-account`.
 3. **Get your email onto the server's `FirefoxApi` feature flag**, at `/admin/feature-flags` on that server, e.g. `https://monitor-stage.allizom.org/admin/feature-flags`. Only Monitor admins can open it, so otherwise ask the Monitor team. Without it, every call returns `503 unavailable` with no `Retry-After` header.
 
@@ -48,33 +45,36 @@ The `<server>-me` environments use your own FxA account. For each server you use
 
 | You see                                      | Cause and fix                                                                                                                                                      |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Pick an account in the Global tab`          | Pick one at the top right. If the tab is empty, you opened the collection without its workspace, see step 4 of [Quick start](#quick-start).                        |
+| `No ... persona on FxA prod`                 | Prod has fewer personas, see [Servers and accounts](#servers-and-accounts).                                                                                        |
 | `No valid FXA_TOKEN_...`                     | The collection is in Safe Mode. Turn on Developer Mode, or run the `get-token.py` command in the message.                                                          |
-| `Set FXA_ME_OP_ITEM_STAGE in bruno/.env`     | Add your FxA login's 1Password title or ID to `bruno/.env`, see [Your own account](#your-own-account).                                                             |
+| `Set FXA_ME_OP_ITEM_STAGE in ...`            | Add your FxA login's 1Password title or ID to `.env`, see [Your own account](#your-own-account).                                                                   |
+| `Could not read ... from 1Password vault`    | Check that you can open that vault in 1Password, see step 3 of [Quick start](#quick-start).                                                                        |
 | `FxA blocked the login`                      | `get-token.py` couldn't read the FxA CI WAF token. Check your vault access, or use the [fallback](#fallback-copy-a-token-from-firefox).                            |
 | `FxA rejected the login ... errno 125`       | FxA wants an unblock code. It goes to the account's inbox, for personas the `monitor-personas@` Google Group. Rerun `get-token.py` with `FXA_UNBLOCK_CODE=<code>`. |
-| `401 token-invalid`                          | The token was revoked or came from the wrong FxA env. Delete its line from `bruno/.env`, restart Bruno, and send again.                                            |
+| `401 token-invalid`                          | The token was revoked or came from the wrong FxA env. Delete its line from `.env`, restart Bruno, and send again.                                                  |
 | `403 no-monitor-account`                     | Expected for `nothing`. For your account, sign in to that server's Monitor website once.                                                                           |
 | `503 unavailable`, no `Retry-After`          | Expected for `incorrect`. Otherwise the account is missing from the `FirefoxApi` flag.                                                                             |
 | Plain text `503 unconditional drop overload` | The server is redeploying. Retry in a few minutes.                                                                                                                 |
 
-## Environments
+## Servers and accounts
 
-Each environment picks a server and an account, named `<server>-<account>`:
+The dropdown at the top right has two tabs, and every request uses one pick from each:
 
-- `local-me`, `dev-me`, `stage-me`, `prod-me`: your own account.
-- `<server>-<persona>`, e.g. `stage-some`: a persona. Dev and stage have every persona, prod has `none`, `one` and `some`. What each persona returns is in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md).
+- **Collection** is the server: `local`, `dev`, `stage` or `prod`.
+- **Global** is the account: `me` for your own, or a persona. What each persona returns, and which servers have it, is in [`docs/synthetic-personas.md`](../docs/synthetic-personas.md).
 
-A persona environment only overrides the token, and inherits everything else from its server's `-me` environment.
+If a persona has no account for that server, e.g. `nothing` on `prod`, the request stops with an error that lists the ones you can use. In Safe Mode, you see that list when you run the suggested command.
 
 ## Tokens
 
-Every call needs an FxA access token with the Monitor scope. Before each request, the collection checks `bruno/.env` for a token for the selected account, e.g. `FXA_TOKEN_STAGE_SOME`. If it is missing or expires within 5 minutes, it runs `get-token.py`, which logs in to FxA with credentials from 1Password and saves a new token. Tokens last several hours.
+Every call needs an FxA access token with the Monitor scope. Before each request, the collection checks `bruno/collections/firefox-api/.env` for a token for the selected server and account, e.g. `FXA_TOKEN_STAGE_SOME`. If it is missing or expires within 5 minutes, it runs `get-token.py`, which logs in to FxA with credentials from 1Password and saves a new token. Tokens last several hours.
 
 This needs Developer Mode, which lets collection scripts run commands on your machine, with your 1Password session. So before sending a request from a branch you don't trust, review its changes under `bruno/`. In Safe Mode, a missing token stops the request with the `get-token.py` command to run yourself:
 
 ```sh
-uv run bruno/get-token.py --env stage --persona some   # a persona
-uv run bruno/get-token.py --env prod --me              # your own account
+uv run bruno/collections/firefox-api/get-token.py --env stage --persona some   # a persona
+uv run bruno/collections/firefox-api/get-token.py --env prod --me              # your own account
 ```
 
 - `local`, `dev` and `stage` use FxA stage and share tokens. `prod` uses FxA prod.
@@ -85,6 +85,8 @@ FxA sits behind a web application firewall (WAF) that blocks scripted logins. Fx
 
 `get-token.py` reads it from the `FxA CI WAF token (FxA stage)` or `(FxA prod)` item in the "Firefox Monitor" vault, or from `CI_WAF_TOKEN`. Without it, FxA blocks the login, and the script points you to the fallback below.
 
+The prod item does not exist yet, so on `prod` use the fallback for now.
+
 ### Fallback: copy a token from Firefox
 
 When the script fails, have Firefox mint the token:
@@ -93,12 +95,12 @@ When the script fails, have Firefox mint the token:
 2. Save it from the clipboard, with the same `--env` and `--persona` or `--me` you would use above:
 
    ```sh
-   pbpaste | uv run bruno/get-token.py --env stage --persona some --paste
+   pbpaste | uv run bruno/collections/firefox-api/get-token.py --env stage --persona some --paste
    ```
 
 ## Requests
 
-- `breaches/` has one request per operation in `openapi.yml`. `domain` is an environment variable.
+- `breaches/` has one request per operation in `openapi.yml`. `domain` is a variable on each server.
 - **Warning:** `Resolve breaches` on a real account cannot be undone. Only personas can reset.
 
 ## Flows
@@ -109,17 +111,17 @@ Flows are folders of requests that run in order and check each response. In Brun
 
 `flows/some-persona/` resets `some`, checks that only Alpha is resolved and that `?domain=example.com` returns only Alpha, resolves Bravo, checks it, then resets again. It is a smoke test that one env works end to end, with real FxA, feature flags and persona seeds. The unit tests mock those out. It does not cover error cases, which stay in the unit tests.
 
-Run it with a `some` environment, e.g. `stage-some`. From a terminal, in `bruno/`:
+Pick a server and the `some` account. From a terminal, in `bruno/collections/firefox-api/`:
 
 ```sh
-npx @usebruno/cli@4.4.0 run flows/some-persona --env stage-some --sandbox=developer
+npx @usebruno/cli@4.4.0 run flows/some-persona --env stage --global-env some --sandbox=developer
 ```
 
 ### The persona check
 
 `flows/persona-check/` sends one read-only `List breaches` and checks the response matches what [`docs/synthetic-personas.md`](../docs/synthetic-personas.md) says for the selected persona, e.g. `nothing` gets `403 no-monitor-account`.
 
-After setting up or changing personas on an env, check them all, to catch a missed step such as a persona left off a feature flag:
+After setting up or changing personas on an env, run this from the repo root to check them all, to catch a missed step such as a persona left off a feature flag:
 
 ```sh
 bruno/check-personas.sh stage

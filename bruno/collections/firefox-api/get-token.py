@@ -6,11 +6,11 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""Mint an FxA token for the Firefox API, save it in bruno/.env.
+"""Mint an FxA token for the Firefox API, save it in .env here.
 
-Usage: uv run bruno/get-token.py --env stage --persona some
-       uv run bruno/get-token.py --env prod --me
-       pbpaste | uv run bruno/get-token.py --env stage --persona some --paste
+Usage: uv run get-token.py --env stage --persona some
+       uv run get-token.py --env prod --me
+       pbpaste | uv run get-token.py --env stage --persona some --paste
 See bruno/README.md.
 """
 
@@ -28,7 +28,8 @@ from fxa.tools.bearer import get_bearer_token
 SCOPE = "https://identity.mozilla.com/apps/monitor"
 # Firefox Desktop's public client id, all envs.
 CLIENT_ID = "5882386c6d801776"
-VAULT = "Firefox Monitor"
+PERSONA_VAULT = "Firefox Monitor Personas"
+WAF_VAULT = "Firefox Monitor"
 README = "bruno/README.md#fallback-copy-a-token-from-firefox"
 ENV_FILE = Path(__file__).parent / ".env"
 
@@ -51,13 +52,14 @@ PERSONAS = {
 }
 
 
-def op_fields(title: str, *field_ids: str, vault: str | None = VAULT) -> list[str] | None:
+def op_fields(title: str, *field_ids: str, vault: str | None) -> list[str] | None:
     """Read 1Password fields by item title."""
     cmd = ["op", "item", "get", title, "--reveal", "--format", "json"]
     if vault:
         cmd += ["--vault", vault]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0:
+        print(out.stderr.strip(), file=sys.stderr)
         return None
     fields = {f["id"]: f.get("value", "") for f in json.loads(out.stdout)["fields"]}
     return [fields[i] for i in field_ids]
@@ -65,9 +67,9 @@ def op_fields(title: str, *field_ids: str, vault: str | None = VAULT) -> list[st
 
 def persona_creds(persona: str, fxa_env: str) -> tuple[str, str]:
     title = f"Monitor persona {persona} (FxA {fxa_env})"
-    creds = op_fields(title, "username", "password")
+    creds = op_fields(title, "username", "password", vault=PERSONA_VAULT)
     if creds is None:
-        sys.exit(f"Could not read {title!r} from 1Password vault {VAULT!r}.")
+        sys.exit(f"Could not read {title!r} from 1Password vault {PERSONA_VAULT!r}.")
     return creds[0], creds[1]
 
 
@@ -92,7 +94,7 @@ def my_creds(fxa_env: str) -> tuple[str, str]:
             sys.exit(f"Could not read 1Password item {item!r} from {key}.")
         return creds[0], creds[1]
     if not sys.stdin.isatty():
-        sys.exit(f"Set {key} in bruno/.env to your FxA 1Password item.")
+        sys.exit(f"Set {key} in the collection's .env to your FxA 1Password item.")
     return input("FxA email: "), getpass.getpass("FxA password: ")
 
 
@@ -100,7 +102,7 @@ def load_waf_token(fxa_env: str) -> None:
     """PyFxA reads CI_WAF_TOKEN."""
     if os.environ.get("CI_WAF_TOKEN"):
         return
-    token = op_fields(f"FxA CI WAF token (FxA {fxa_env})", "credential")
+    token = op_fields(f"FxA CI WAF token (FxA {fxa_env})", "credential", vault=WAF_VAULT)
     if token:
         os.environ["CI_WAF_TOKEN"] = token[0]
     else:
@@ -148,6 +150,9 @@ def main() -> None:
     who = parser.add_mutually_exclusive_group(required=True)
     who.add_argument("--persona", help="persona name, e.g. some")
     who.add_argument(
+        "--list", action="store_true", help="list this env's personas, then exit"
+    )
+    who.add_argument(
         "--me", action="store_true", help="your account, see FXA_ME_OP_ITEM_*"
     )
     parser.add_argument(
@@ -157,6 +162,9 @@ def main() -> None:
     args = parser.parse_args()
 
     fxa_env = FXA_ENV[args.env]
+    if args.list:
+        print("\n".join(sorted(PERSONAS[fxa_env])))
+        return
     if args.persona and args.persona not in PERSONAS[fxa_env]:
         sys.exit(
             f"No {args.persona!r} persona on FxA {fxa_env}. "

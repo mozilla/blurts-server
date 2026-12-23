@@ -1,4 +1,4 @@
-name: prod-me
+name: prod
 variables:
   - name: baseUrl
     description: From servers in openapi.yml
@@ -6,7 +6,4 @@ variables:
   - name: domain
     description: Used by List breaches by domain
     value: example.com
-  - name: fxaToken
-    description: Your token from bruno/.env, fetched before each request
-    value: "{{process.env.FXA_TOKEN_PROD_ME}}"
 # Prod: POST on a real account cannot be undone.
