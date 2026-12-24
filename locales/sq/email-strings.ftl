@@ -82,3 +82,27 @@ email-breach-alert-all-data-points-title = Të dhënat tuaja të ekspozuara:
 email-breach-alert-all-next-steps-lead = Do t’ju udhëheqim hap pas hapi se si ta zgjidhni këtë cenim të dhënash.
 email-breach-alert-all-next-steps-cta-label = Le t’ia fillojmë
 email-breach-alert-all-next-steps-button-dashboard = Kaloni te Pulti
+
+## Breach alert redesigned strings
+
+# $company-name is the name of the company/site that was breached.
+email-breach-alert-all-hero-heading-1 = Hollësi shkeljeje të dhënash të { $company-name }
+# $company-name is the name of the company/site that was breached.
+# $breach-date is the date of the breach.
+email-breach-alert-all-lead-1 = { -brand-mozilla-monitor } gjeti hollësi tuajat në një shkelje të dhënash të { $company-name } më { $breach-date }. Po e merrni këtë sinjalizim ngaqë jeni regjistruar për <link_to_settings>njoftime shkeljesh</link_to_settings>.
+email-breach-alert-all-source-title-1 = Hollësi shkeljeje
+email-breach-alert-company = Shoqëri:
+email-breach-alert-date-of-breach = Datë e shkeljes:
+email-breach-alert-info-exposed = Informacion i juaji i ekspozuar:
+email-breach-alert-next-steps = Hapat pasues
+email-breach-alert-next-steps-description = <sign_in_link>Bëni hyrjen</sign_in_link> te pulti juaj { -brand-mozilla-monitor }.  Do t’ju udhëheqim përmes hapave të nevojshëm për ta zgjidhur.
+email-breach-alert-all-next-steps-button-resolve-breach-on-dashboard = Zgjidheni shkeljen te pulti
+email-breach-alert-faqs-title = PBR
+email-breach-alert-faq-qn-1 = Pse më erdhi kjo?
+email-breach-alert-faq-ans-1 = Jeni regjistruar për sinjalizime shkeljesh të dhënash. <link_to_settings>Përditësoni parapëlqimet tuaja</link_to_settings> kurdo, te rregullimet.
+email-breach-alert-faq-qn-2 = Pse s’e njoh këtë shoqëri apo sajt?
+email-breach-alert-faq-ans-2 = Mund të ketë ndërruar pronësi ose emër, mund të lidhet me një llogari të vjetër, ose një që qe krijuar për ju, ose të vijë nga një listë blerjesh me hollësi personale të ekspozuara.
+email-breach-alert-faq-qn-3 = Ç’është një sinjalizim shkeljesh të dhënash?
+email-breach-alert-faq-ans-3 = Një njoftim që dërgon { -brand-mozilla-monitor }, kur hollësi personale që vëzhgohen për ju ekspozohen, vidhen, ose kopjohen pa leje.
+email-breach-alert-faq-qn-4 = Ç’është { -brand-mozilla-monitor }?
+email-breach-alert-faq-ans-4 = Një shërbim falas njoftimi shkeljesh të dhënash, që ju sinjalizon nëse llogaritë tuaja internetore janë përfshirë në një shkelje të dhënash.
