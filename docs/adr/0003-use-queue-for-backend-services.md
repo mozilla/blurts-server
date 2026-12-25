@@ -14,12 +14,12 @@ proposal separates the user-facing parts of the system from the data ingestion, 
 - HIBP calls Monitor's `/hibp` API for each hash range, which (for large breaches) can cause substantial database write activity
 - Monitor sends email to user to notify them of breaches, which causes more users to click through to the site
 
-The primary problem in the past few outages have been from unhandled exceptions in handling the incoming data, which cause
+The primary problem in the past few outages has been from unhandled exceptions in handling the incoming data, which cause
 the app server(s) to restart. k8s notices that the pods are unhealthy and restarts them, which prolongs the downtime. Restarting
-servers will help in many cases, but in this specific failure mode, there is an enourmous amount of incoming breach data over a
+servers will help in many cases, but in this specific failure mode, there is an enormous amount of incoming breach data over a
 prolonged period of time.
 
-This means that opportunites to serve and convert users are lost because the result is Monitor being inoperable when
+This means that opportunities to serve and convert users are lost because the result is Monitor being inoperable when
 there are large "spikes" of users visiting all at once.
 
 ### Architectural changes proposed
@@ -44,7 +44,7 @@ After:
 
 - deliver information about newly-reported breaches to users as soon as possible
 - availability, security, and performance must be provided simultaneously
-- local development workflow impact should be as minimial as possible
+- local development workflow impact should be as minimal as possible
 
 ## Considered Options
 
@@ -60,14 +60,14 @@ After:
 ## Decision Outcome
 
 Chosen option: "GCP Pub/Sub", because Monitor services already run in GCP, and it is relatively
-simple to scale. In all cases, some level of monitoring and tuning is necessary to provide sufficiently
+simple to scale. In all cases, some level of monitoring and tuning is necessary to provide sufficient
 capacity to ensure that tasks are not lost.
 
 ### Phase 1
 
 - Separate out the data ingestion parts of the system, and host these separately from the user-facing APIs and pages.
 - Introduce a queue between external providers and the data ingestion parts of the system.
-- Introduce an Kubernetes job that runs in parallel every 5 minutes to act as the worker which ingests messages and performs the task
+- Introduce a Kubernetes job that runs in parallel every 5 minutes to act as the worker which ingests messages and performs the task
   - An example task would be looking up impacted users in Postgres and sending breach alerts using AWS SES.
 
 Kubernetes jobs are documented here: https://kubernetes.io/docs/concepts/workloads/controllers/job, Monitor is specifically implementing

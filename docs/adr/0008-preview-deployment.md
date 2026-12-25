@@ -63,7 +63,7 @@ This decision was made:
 
 ### Negative Consequences
 
-- The cloudSQL setup has some drawbacks compare to using serverless Postgres (Neon):
+- The cloudSQL setup has some drawbacks compared to using serverless Postgres (Neon):
   - The database is shared, so technically schema changes are not possible
   - There might be a few solutions for this, none is very straightforward:
     - namespace a new database for each PR (this process is time-consuming, expensive, and might be hard to set up in CICD)
