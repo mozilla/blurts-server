@@ -84,7 +84,7 @@ The prod token isn't in the vault yet, so on `prod` use the fallback for now.
 
 When the script fails, have Firefox mint the token:
 
-1. Follow [How To Get An FxA Access Token](../docs/synthetic-personas.md#how-to-get-an-fxa-access-token) to copy a token.
+1. Follow the Firefox steps in [How To Get An FxA Access Token](../docs/synthetic-personas.md#how-to-get-an-fxa-access-token) to copy a token.
 2. Save it from the clipboard, with the same `--env` and `--persona` or `--me` you would use above:
 
    ```sh

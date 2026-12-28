@@ -55,7 +55,7 @@ Firefox looks breach ids up in Remote Settings, which has no records for synthet
 
 Every call needs an FxA access token with the `https://identity.mozilla.com/apps/monitor` scope, the same kind your client sends.
 
-With `uv`, the 1Password CLI and access to the vault ([setup](../bruno/README.md#quick-start), steps 2 and 3), a script can log in for you. You don't need Bruno:
+With `uv`, the 1Password CLI and access to the vault ([setup](../bruno/README.md#quick-start), steps 2 and 3), a script can log in for you. You don't need Bruno. From the root of your `blurts-server` checkout:
 
 ```sh
 export FXA_ACCESS_TOKEN=$(uv run bruno/collections/firefox-api/get-token.py --env stage --persona some --print)
