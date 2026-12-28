@@ -34,6 +34,17 @@ Sentry.init({
       blockAllMedia: getEnvironment() === "local",
     }),
     Sentry.browserTracingIntegration(),
+    // Drops errors thrown only by code we didn't ship: browser extensions and
+    // in-app browser bridges (UC Browser, Android/iOS WebViews, wallets).
+    // Errors with no stack trace at all pass through untouched.
+    Sentry.thirdPartyErrorFilterIntegration({
+      // Must match `applicationKey` in next.config.js.
+      filterKeys: ["firefox-monitor"],
+      behaviour: "drop-error-if-exclusively-contains-third-party-frames",
+      // Injected scripts often throw through Sentry's own wrappers. Without
+      // this, those Sentry frames count as ours and the error is kept.
+      ignoreSentryInternalFrames: true,
+    }),
   ],
 });
 
