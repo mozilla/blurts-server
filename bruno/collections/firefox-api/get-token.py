@@ -22,6 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fxa.constants import ENVIRONMENT_URLS
 from fxa.errors import ClientError, OutOfProtocolError
 from fxa.tools.bearer import get_bearer_token
 
@@ -36,18 +37,12 @@ PERSONAS_FILE = (
     / "src/app/functions/server/synthetic/personas.json"
 )
 
-FXA = {
-    "stage": (
-        "https://api-accounts.stage.mozaws.net/v1",
-        "https://oauth.stage.mozaws.net/v1",
-    ),
-    "prod": (
-        "https://api.accounts.firefox.com/v1",
-        "https://oauth.accounts.firefox.com/v1",
-    ),
-}
 # Monitor env to FxA env.
 FXA_ENV = {"local": "stage", "dev": "stage", "stage": "stage", "prod": "prod"}
+FXA = {
+    env: (ENVIRONMENT_URLS[name]["authentication"], ENVIRONMENT_URLS[name]["oauth"])
+    for env, name in {"stage": "stage", "prod": "production"}.items()
+}
 
 
 def personas_on(env: str) -> list[str]:
