@@ -39,3 +39,15 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 30
+
+  # Checks install, imports and personas.json, not login
+  fxa-token-script:
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run bruno/collections/firefox-api/get-token.py --env stage --list
