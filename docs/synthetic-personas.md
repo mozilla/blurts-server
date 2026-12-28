@@ -53,7 +53,15 @@ Firefox looks breach ids up in Remote Settings, which has no records for synthet
 
 ## How To Get An FxA Access Token
 
-Every call needs an FxA access token with the `https://identity.mozilla.com/apps/monitor` scope, the same kind your client sends. Firefox can mint one for the account it's signed in to:
+Every call needs an FxA access token with the `https://identity.mozilla.com/apps/monitor` scope, the same kind your client sends.
+
+With `uv`, the 1Password CLI and access to the vault ([setup](../bruno/README.md#quick-start), steps 2 and 3), a script can log in for you. You don't need Bruno:
+
+```sh
+export FXA_ACCESS_TOKEN=$(uv run bruno/collections/firefox-api/get-token.py --env stage --persona some --print)
+```
+
+If the script fails, Firefox can mint a token for the account it's signed in to:
 
 1. Use a separate Firefox profile, so your own stays signed in. For dev or stage, set `identity.fxaccounts.autoconfig.uri` to `https://accounts.stage.mozaws.net` in `about:config`, then restart.
 2. In `about:config`, set `devtools.chrome.enabled` to `true`.
@@ -71,7 +79,7 @@ Every call needs an FxA access token with the `https://identity.mozilla.com/apps
 
 5. Copy the string it returns, then `export FXA_ACCESS_TOKEN='<token>'`.
 
-A `401` means the token expired, or came from the other FxA env: stage tokens only work on dev and stage, prod tokens only on prod. Repeat steps 4 and 5 in a profile signed in to the right env.
+A `401` means the token expired, or came from the other FxA env: stage tokens only work on dev and stage, prod tokens only on prod. Get a new one for the right env.
 
 ## Inbox
 
