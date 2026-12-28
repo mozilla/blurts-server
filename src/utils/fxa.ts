@@ -6,6 +6,7 @@ import crypto from "crypto";
 import { URL } from "url";
 import { logger } from "../app/functions/server/logging";
 import { config } from "../config";
+import { FxaTokenRevokeReason, incFxaTokenRevoke } from "./metrics";
 
 /**
  * @see https://mozilla.github.io/ecosystem-platform/api#tag/Oauth/operation/postOauthDestroy
@@ -42,12 +43,13 @@ async function destroyOAuthToken(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(tokenBody),
+    signal: AbortSignal.timeout(config.fxaIntrospectTimeoutMs),
   };
 
   try {
     const response = await fetch(tokenUrl, tokenOptions);
     const responseJson = await response.json();
-    if (!response.ok) throw new Error(responseJson);
+    if (!response.ok) throw new Error(JSON.stringify(responseJson));
     logger.info("destroy_oauth_token_success");
   } catch (e) {
     if (e instanceof Error) {
@@ -63,20 +65,21 @@ async function destroyOAuthToken(
 
 // TODO: Add unit test when changing this code:
 /* c8 ignore start */
-async function revokeOAuthTokens(subscriber: {
-  fxa_access_token: string;
-  fxa_refresh_token: string;
-}) {
+async function revokeOAuthTokens(
+  subscriber: { fxa_access_token: string; fxa_refresh_token: string },
+  reason: FxaTokenRevokeReason,
+) {
   try {
-    await destroyOAuthToken({
-      token: subscriber.fxa_access_token,
-      token_type_hint: "access_token",
-    });
     await destroyOAuthToken({
       token: subscriber.fxa_refresh_token,
       token_type_hint: "refresh_token",
     });
+    await destroyOAuthToken({
+      token: subscriber.fxa_access_token,
+      token_type_hint: "access_token",
+    });
     logger.info("revoke_oauth_token_success");
+    incFxaTokenRevoke(reason, "success");
     return true;
   } catch (e) {
     if (e instanceof Error) {
@@ -85,6 +88,7 @@ async function revokeOAuthTokens(subscriber: {
         message: e.message,
       });
     }
+    incFxaTokenRevoke(reason, "failure");
     return false;
   }
 }
@@ -224,6 +228,55 @@ async function getAttachedClients(
 }
 /* c8 ignore stop */
 
+/**
+ * @see https://mozilla.github.io/ecosystem-platform/api#tag/OAuth-Server-API-Overview/operation/postIntrospect
+ */
+export type FxaIntrospection = {
+  /** Boolean indicator of whether the presented token is active. */
+  active: boolean;
+  /** The FxA uid of the user. */
+  sub?: string;
+  /** A space separated list of scope values that the user has authorized. */
+  scope?: string;
+  /** The OAuth client identifier for the requesting client application. */
+  client_id?: string;
+  /** A string representing the token type. */
+  token_type?: "access_token" | "refresh_token";
+};
+
+/** Non-2xx reply from FxA introspect */
+export class FxaIntrospectError extends Error {
+  /** @param status HTTP status FxA returned */
+  constructor(public readonly status: number) {
+    super(`FxA introspect returned ${status}`);
+    this.name = "FxaIntrospectError";
+  }
+}
+
+/**
+ * Asks FxA whether an access token is live.
+ * Throws on network, timeout, or non-2xx.
+ */
+async function introspectToken(token: string): Promise<FxaIntrospection> {
+  const endpointUrl = `${new URL(config.oauthTokenUri).origin}/v1/introspect`;
+  // FxA treats hint as strict filter (not RFC 7662),
+  // so refresh tokens return inactive:
+  // https://github.com/mozilla/fxa/blob/f6513d066e217be90ceb3a4d32e7e51284f3edc6/packages/fxa-auth-server/lib/routes/oauth/introspect.js#L79-L86
+  const response = await fetch(endpointUrl, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ token, token_type_hint: "access_token" }),
+    signal: AbortSignal.timeout(config.fxaIntrospectTimeoutMs),
+  });
+  if (!response.ok) {
+    throw new FxaIntrospectError(response.status);
+  }
+  return (await response.json()) as FxaIntrospection;
+}
+
 // TODO: Add unit test when changing this code:
 /* c8 ignore next 3 */
 function getSha1(email: crypto.BinaryLike) {
@@ -236,4 +289,5 @@ export {
   revokeOAuthTokens,
   getSha1,
   getAttachedClients,
+  introspectToken,
 };

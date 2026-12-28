@@ -21,6 +21,15 @@ import { MessageSummary, SubscriptionHandler } from "./subscriptionHandler";
 import * as grpc from "@grpc/grpc-js";
 import { type BreachDataService } from "../../../services/BreachDataService";
 import { UTM_CAMPAIGN_ID_BREACH_ALERT } from "../../../constants";
+import {
+  SYNTHETIC_BREACHES,
+  isSyntheticBreachName,
+} from "../../../app/functions/server/synthetic/breaches";
+import {
+  getPersona,
+  isPersonaHash,
+} from "../../../app/functions/server/synthetic/personas";
+import { CANARY_SENT_LOG } from "../breachAlertCanary/logMessages";
 
 type BreachNotifiableResponse = {
   shouldNotify: boolean;
@@ -41,6 +50,13 @@ export const NotificationsRepo = {
   addEmailNotification,
   markEmailAsNotified,
   isSubscriberNotifiedForBreach: isSubscriberNotifiedForBreach,
+};
+
+// Synthetic Ids have no breaches row
+const noopNotificationsRepo: typeof NotificationsRepo = {
+  addEmailNotification: async () => undefined,
+  markEmailAsNotified: async () => [],
+  isSubscriberNotifiedForBreach: async () => false,
 };
 
 /**
@@ -125,8 +141,28 @@ export async function breachMessageHandler(
   // Hydrate breach data
   // Ensure that the breach data exists in the db,
   // and it matches our rules for email notifications
-  const breachAlert = await breachService.getBreach(data.breachName);
   sentry?.setTag("breachName", data.breachName);
+  // MonitorSynthetic prefix, any case
+  const isSynthetic = isSyntheticBreachName(data.breachName);
+  // Synthetic: catalog only, never HIBP sync
+  const breachAlert = isSynthetic
+    ? SYNTHETIC_BREACHES.find(({ Name }) => Name === data.breachName)
+    : await breachService.getBreach(data.breachName);
+  // Looks synthetic, not in catalog (typo?)
+  if (isSynthetic && !breachAlert) {
+    // Ack, since a redelivery fails too
+    logger.warn("synthetic_breach_unknown", { breachName: data.breachName });
+    sentry?.captureMessage("Unknown synthetic breach", {
+      level: "warning",
+      extra: { breachName: data.breachName },
+    });
+    return {
+      success: true,
+      notified: 0,
+      skipped: data.hashSuffixes.length,
+      errors: 0,
+    };
+  }
   if (!breachAlert) {
     throw new Error(
       `HIBP breach notification: couldn't find the breach to notify about: [${data.breachName}].`,
@@ -151,18 +187,41 @@ export async function breachMessageHandler(
   // Build list of hashes and pull any matching email
   // addresses from our user database
   const reqHashPrefix = data.hashPrefix.toLowerCase();
-  const hashes = data.hashSuffixes.map(
+  const allHashes = data.hashSuffixes.map(
     (suffix) => reqHashPrefix + suffix.toLowerCase(),
   );
-  const recipients = await subs.findByHashes(hashes);
+  // Pass 1: synthetic keeps persona hashes only
+  const hashes = isSynthetic ? allHashes.filter(isPersonaHash) : allHashes;
+  // Invariant: found == notified + skipped + errors
+  const found = hashes.length > 0 ? await subs.findByHashes(hashes) : [];
+  // Pass 2: drop non-persona accounts
+  const recipients = isSynthetic
+    ? found.filter((recipient) => getPersona(recipient.primary_email))
+    : found;
+  // Unexpected, so tell Sentry
+  const droppedHashes = allHashes.length - hashes.length;
+  const droppedRecipients = found.length - recipients.length;
+  if (droppedHashes > 0 || droppedRecipients > 0) {
+    const counts = { droppedHashes, droppedRecipients };
+    logger.warn("synthetic_breach_non_persona_dropped", {
+      breachName: breachAlert.Name,
+      ...counts,
+    });
+    sentry?.captureMessage("Synthetic breach dropped non-personas", {
+      level: "warning",
+      extra: { breachName: breachAlert.Name, ...counts },
+    });
+  }
+  const notificationsRepo = isSynthetic ? noopNotificationsRepo : notifications;
 
   logger.info("notification", {
     breachAlertName: breachAlert.Name,
-    length: recipients.length,
+    length: found.length,
   });
 
   let errorRecipients = 0;
-  let skipped = 0;
+  // Pass 2 drops count as skipped
+  let skipped = droppedRecipients;
   let notified = 0;
   for (const recipient of recipients) {
     // Skip if user does not want to be notified
@@ -178,7 +237,7 @@ export async function breachMessageHandler(
     // (regardless of which email address specifically)
     // TODO: MNTOR-5807
     const alreadyNotifiedOnce =
-      await notifications.isSubscriberNotifiedForBreach(
+      await notificationsRepo.isSubscriberNotifiedForBreach(
         breachAlert.Id,
         recipient.subscriber_id,
       );
@@ -191,7 +250,7 @@ export async function breachMessageHandler(
     }
     // At this point, we do want to send an email notification
     try {
-      await notifications.addEmailNotification({
+      await notificationsRepo.addEmailNotification({
         breachId: breachAlert.Id,
         subscriberId: recipient.subscriber_id,
         notified: false,
@@ -216,24 +275,46 @@ export async function breachMessageHandler(
             unsubscribeLink={unsubscribeLink}
           />,
         ),
-        { oneClickUnsubscribe: { url: oneClickUnsubscribeUrl } },
+        {
+          emailType: "breach-alert",
+          oneClickUnsubscribe: { url: oneClickUnsubscribeUrl },
+        },
       );
-      await notifications.markEmailAsNotified(
+      await notificationsRepo.markEmailAsNotified(
         recipient.subscriber_id,
         breachAlert.Id,
         recipient.notification_email,
       );
       notified += 1;
+      if (
+        isSynthetic &&
+        getPersona(recipient.primary_email)?.slug === "canary"
+      ) {
+        logger.info(CANARY_SENT_LOG);
+      }
     } catch (error) {
-      sentry?.addBreadcrumb({
-        data: {
-          subscriber_id: recipient.subscriber_id,
-          breach_id: breachAlert.Id,
+      logger.error("Failed to notify user of breach: ", error);
+      sentry?.captureException(error, {
+        contexts: {
+          breachAlert: {
+            breach_id: breachAlert.Id,
+          },
         },
       });
-      logger.error("Failed to notify user of breach: ", error);
       errorRecipients += 1;
     }
+  }
+  // The canary's heartbeat stops; say why
+  if (isSynthetic && notified === 0) {
+    const counts = { found: found.length, skipped, errors: errorRecipients };
+    logger.warn("synthetic_breach_notified_nobody", {
+      breachName: breachAlert.Name,
+      ...counts,
+    });
+    sentry?.captureMessage("Synthetic breach emailed nobody", {
+      level: "warning",
+      extra: { breachName: breachAlert.Name, ...counts },
+    });
   }
   const success = errorRecipients === 0;
   const output = {
@@ -242,7 +323,10 @@ export async function breachMessageHandler(
     notified,
     skipped,
   };
-  logger.info("Notification summary", output);
+  logger.info("Notification summary", {
+    breachAlertName: breachAlert.Name,
+    ...output,
+  });
   return output;
 }
 
@@ -286,7 +370,12 @@ export function runJob(config: EmailBreachAlertsJobConfig) {
   });
   const messageFn = async (message: Message) => {
     return await Sentry.withIsolationScope(async () => {
-      return breachMessageHandler(message, ...config.messageFnOpts);
+      try {
+        return await breachMessageHandler(message, ...config.messageFnOpts);
+      } catch (error) {
+        Sentry.captureException(error);
+        throw error; // preserve the existing nack-on-throw behavior
+      }
     });
   };
   // Initialize the handler, which subscribes to events emitted

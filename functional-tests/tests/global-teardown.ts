@@ -9,6 +9,7 @@ import { fileURLToPath } from "url";
 import { test as teardown } from "../fixtures/authenticatedTest";
 import { getTestUserSessionFilePath } from "../utils/user";
 import { getBaseTestEnvUrl } from "../utils/environment";
+import { getFxaCiHeaders, setupFxaCiRoutes } from "../utils/fxa";
 import { projects } from "../playwright.config";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -25,14 +26,18 @@ function removeTestStorage() {
 async function deleteTestUserAccounts(browser: Browser) {
   for (const project of projects) {
     const storageState = getTestUserSessionFilePath(project.name);
-    const context = await browser.newContext({ storageState });
+    const context = await browser.newContext({
+      storageState,
+      extraHTTPHeaders: getFxaCiHeaders(),
+    });
     const page = await context.newPage();
+    await setupFxaCiRoutes(page);
 
     await page.goto(`${getBaseTestEnvUrl()}/user/settings/manage-account`);
 
     await page.getByRole("button", { name: "Open user menu" }).click();
     const manageAccountLink = page.getByRole("menuitem", {
-      name: "Manage your ⁨Mozilla account⁩",
+      name: "Manage your \u2068Mozilla account\u2069",
       exact: false,
     });
     const manageFxaAccountUrl = await manageAccountLink.getAttribute("href");
@@ -41,7 +46,7 @@ async function deleteTestUserAccounts(browser: Browser) {
 
     await page.getByRole("button", { name: "Delete account" }).click();
     const deleteDialog = page.getByRole("dialog", {
-      name: "Your ⁨Monitor⁩ account will be permanently deleted",
+      name: "Your \u2068Monitor\u2069 account will be permanently deleted",
     });
     const deleteButtonConfirm = deleteDialog.getByRole("button", {
       name: "Delete account",
@@ -51,9 +56,9 @@ async function deleteTestUserAccounts(browser: Browser) {
 
     await page.goto(manageFxaAccountUrl!);
     await page.getByRole("link", { name: "Delete Account" }).click();
-    const consequenceAcknowledgements = await page
-      .getByTestId("checkbox-container")
-      .all();
+    const acknowledgementLocator = page.getByTestId("checkbox-container");
+    await acknowledgementLocator.first().waitFor();
+    const consequenceAcknowledgements = await acknowledgementLocator.all();
     for (const acknowledgement of consequenceAcknowledgements) {
       await acknowledgement.click();
     }

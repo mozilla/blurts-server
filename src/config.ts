@@ -64,6 +64,13 @@ export const config = {
   oauthClientSecret: getEnvString("OAUTH_CLIENT_SECRET"),
   oauthProfileUri: getEnvString("OAUTH_PROFILE_URI"),
   oauthAccountUri: getEnvString("OAUTH_ACCOUNT_URI"),
+  fxaIntrospectTimeoutMs: getEnvInt("FXA_INTROSPECT_TIMEOUT_MS", {
+    fallbackValue: 5000,
+  }),
+  // Per FxA uid; 0 disables
+  firefoxApiRateLimitPerHour: getEnvInt("FIREFOX_API_RATE_LIMIT_PER_HOUR", {
+    fallbackValue: 60,
+  }),
   nextAuthSecret: getEnvString("NEXTAUTH_SECRET"),
   fxaSettingsUrl: getEnvString("FXA_SETTINGS_URL"),
   // https://mozilla.github.io/ecosystem-platform/reference/tokens#claims-within-a-jwt-access-token
@@ -83,6 +90,10 @@ export const config = {
   hibpThrottleDelay: getEnvInt("HIBP_THROTTLE_DELAY"),
   hibpApiRoot: getEnvString("HIBP_API_ROOT"),
   hibpNotifyToken: getEnvString("HIBP_NOTIFY_TOKEN"),
+  // In-cluster notify URL; unset uses serverUrl
+  breachAlertCanaryUrl: getEnvString("BREACH_ALERT_CANARY_URL", {
+    fallbackValue: "",
+  }),
   hibpKanonApiRoot: getEnvString("HIBP_KANON_API_ROOT"),
   hibpKanonApiToken: getEnvString("HIBP_KANON_API_TOKEN"),
   hibpBreachDomainBlocklist: getEnvString("HIBP_BREACH_DOMAIN_BLOCKLIST", {

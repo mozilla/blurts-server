@@ -40,7 +40,18 @@ export function closeEmailPool() {
   gTransporter.close();
 }
 
+export type EmailType =
+  | "breach-alert"
+  | "signup-report"
+  | "email-verification"
+  | "admin-test";
+
+// Must match the CloudWatch dimension in webservices-infra's
+// monitor/tf/modules/aws/ses.tf, which breaks down SES metrics by this tag.
+const SES_EMAIL_TYPE_TAG = "email_type";
+
 export type SendEmailOptions = {
+  emailType: EmailType;
   plaintext?: string;
   /**
    * When provided, adds RFC 2369 / RFC 8058 headers so that supporting
@@ -65,19 +76,17 @@ export async function sendEmail(
   recipient: string,
   subject: string,
   html: string,
-  options?: SendEmailOptions,
+  options: SendEmailOptions,
 ): Promise<SentMessageInfo> {
   if (!gTransporter) {
     throw new Error("SMTP transport not initialized");
   }
 
-  const resolvedOptions: SendEmailOptions = options ?? {};
-
   const extraHeaders: Record<string, string> = {};
   // Headers for RFC 8058 one-click unsubscribe
   // https://datatracker.ietf.org/doc/html/rfc8058
-  if (resolvedOptions.oneClickUnsubscribe) {
-    const { url } = resolvedOptions.oneClickUnsubscribe;
+  if (options.oneClickUnsubscribe) {
+    const { url } = options.oneClickUnsubscribe;
     extraHeaders["List-Unsubscribe"] = `<${url}>`;
     extraHeaders["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
@@ -87,9 +96,10 @@ export async function sendEmail(
     to: recipient,
     subject,
     html,
-    text: resolvedOptions.plaintext,
+    text: options.plaintext,
     headers: {
       "x-ses-configuration-set": config.sesConfigSet,
+      "x-ses-message-tags": `${SES_EMAIL_TYPE_TAG}=${options.emailType}`,
       ...extraHeaders,
     },
   };

@@ -17,6 +17,17 @@ the "what" and "why" of data breach alerts.
 
 ![Image of Monitor architecture](docs/monitor-architecture.png "Firefox Monitor")
 
+## API contract
+
+`openapi.yml` is the contract for the Firefox-facing API (`/api/firefox/v1`), consumed by the Firefox privacy panel. Validate it with [Redocly CLI](https://redocly.com/docs/cli), which supports OpenAPI 3.1:
+
+```sh
+npx @redocly/cli@2 lint                              # validate, should report zero problems
+npx @redocly/cli@2 build-docs openapi.yml -o /tmp/api.html  # read it as the client team will
+```
+
+`lint` needs no arguments because `redocly.yaml` names the description. It turns off one rule we ignore on purpose, with a comment saying why. Anything it reports is worth fixing.
+
 ## Development
 
 ### Requirements
@@ -313,6 +324,16 @@ All text that is visible to the user is defined in [Fluent](https://projectfluen
 You can check translation status via the [Pontoon site](https://pontoon.mozilla.org/projects/firefox-monitor-website/). After strings have been localized, [a pull request](https://github.com/mozilla/blurts-server/pulls?q=is%3Apr+label%3Al10n+) with the updated strings is automatically opened against our repository. Please be mindful that Mozilla localizers are volunteers, and translations come from different locales at different times – usually after a week or more.
 
 To use the strings in code, you need to obtain a `ReactLocalization` instance, which selects the right version of your desired string for the user. How to do that depends on where your code runs: in tests, in a cron job, in a server component, or on the client-side. Generally, you will import a `getL10n` function from one of the modules in `/src/app/functions/l10n/`, except for [Client Components](https://nextjs.org/docs/app/building-your-application/rendering/client-components), which use [the `useL10n` hook](./src/app/hooks/l10n.ts). Look at existing code for inspiration.
+
+### Updating Breach Data Classes
+
+The localization breach data classes in `locales/en/data-classes.ftl` are synced from the [Have I Been Pwned API](https://haveibeenpwned.com/api/v3/dataClasses). To update this file with any new or changed data classes from HIBP:
+
+```sh
+npm run update-data-classes
+```
+
+After running the script, review the changes with `git diff`. If everything looks satisfactory, commit and push up a PR them. After it's merged, the English strings will then be available for localization via Pontoon.
 
 ## Preview Deployment
 

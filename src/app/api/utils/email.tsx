@@ -58,5 +58,6 @@ export async function sendVerificationEmail(
         utmCampaignId={utmCampaign}
       />,
     ),
+    { emailType: "email-verification" },
   );
 }

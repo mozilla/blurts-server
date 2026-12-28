@@ -68,6 +68,17 @@ const estlintConfig = defineConfig([
           ],
         },
       ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          // Fluent wraps placeables in these marks, so they get copied into
+          // strings. Raw, they trigger GitHub's bidirectional-text warning.
+          selector:
+            ":matches(Literal[raw=/[\u2068\u2069]/], TemplateElement[value.raw=/[\u2068\u2069]/])",
+          message:
+            "Write Unicode isolate marks as escapes (\\u2068 and \\u2069), not as raw characters.",
+        },
+      ],
     },
   },
 

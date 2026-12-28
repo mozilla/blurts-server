@@ -1,12 +1,25 @@
 openapi: "3.1.1"
 info:
   title: Monitor Breach Alerts API
-  description: Monitor's external API for Firefox clients
-  version: "1.0"
+  description: |
+    Monitor's external API for Firefox clients.
+
+    Remote Settings owns breach facts, this API owns per-user resolution state. The client joins them on the HIBP breach name, returned here as `id`.
+
+    "Monitored" means the account's verified primary and secondary email addresses.
+  version: "1.0.0"
+  license:
+    name: MPL-2.0
+    identifier: MPL-2.0
+# The web app already owns /api/v1.
 servers:
-  - url: https://monitor.mozilla.org/api/v1
+  - url: https://monitor.mozilla.org/api/firefox/v1
     description: Production endpoint
-  - url: http://localhost:6060/api/v1
+  - url: https://monitor-stage.allizom.org/api/firefox/v1
+    description: Stage endpoint
+  - url: https://dev.monitor.nonprod.webservices.mozgcp.net/api/firefox/v1
+    description: Dev endpoint
+  - url: http://localhost:6060/api/firefox/v1
     description: Local development server
 security:
   - bearerAuth: []
@@ -15,124 +28,179 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
-      description: >
-        Token granted by Firefox Accounts (FxA).
-        The server validates the token (signature, issuer, audience, expiry) and derives the
-        authenticated user from the token subject (`sub`). All `/user/*` endpoints are scoped
-        to the authenticated subject and never return or modify data for any other user.
+      # We introspect the token with FxA.
+      description: An OAuth access token granted by Firefox Accounts (FxA), carrying the `https://identity.mozilla.com/apps/monitor` scope. Treat it as opaque. We identify the user by the token's FxA uid only, never by cookies or a Monitor website session.
   schemas:
-    Breach:
+    Error:
+      type: object
+      description: Body of every non-2xx response we generate. Our WAF can answer first, and Next.js answers an unsupported method with a bare `405`. Neither carries this body nor a `code`. Branch on `code`. `message` is for logs and bug reports, it is not stable, so do not match on it.
+      required:
+        - code
+        - message
+      properties:
+        code:
+          description: Stable, machine-readable cause, kebab-case. Today `token-invalid`, `missing-scope`, `no-monitor-account`, `persona-only` (test-only `DELETE`), `invalid-request`, `rate-limited`, `internal-error`, `unavailable`. We may add values in the future, so fall back to the status code for one you do not recognise.
+          type: string
+        message:
+          type: string
+    ResolvedDataClass:
+      description: A data class we report as resolved. `passwords` and `email-addresses` today, but this is an open set, so accept a value you do not recognise instead of rejecting the response.
+      type: string
+    BreachResolution:
+      description: One entry of a `POST /user/breaches/resolutions` body. Names a breach to mark resolved. We ignore unknown properties, so older servers accept newer clients.
       type: object
       required:
-        - id
-        - domain
-        - addedDate
-        - breachDate
-        - modifiedDate
-        - dataClasses
-        - isSensitive
+        - breachId
       properties:
-        id:
-          description: A unique identifier for the breach
+        breachId:
+          description: The HIBP breach name, as returned by `GET /user/breaches` in `id`.
           type: string
-        domain:
-          description: |
-            The domain of the primary website the breach occurred on. 
-            This may be used for identifying other assets external systems may have for the site.
-            This value comes from HIBP. See (their API docs)[https://haveibeenpwned.com/api/v3#BreachModel] for more information.
-          type: string
-        breachDate:
-          description: The date (with no time) the breach originally occurred on in ISO 8601 format. This is not always accurate — frequently breaches are discovered and reported long after the original incident. Use this attribute as a guide only.
-          type: string
-          format: date
-        addedDate:
-          description: The date and time (precision to the minute) the breach was added to the system in ISO 8601 format.
-          type: string
-          format: date-time
-        modifiedDate:
-          description: >
-            The date and time (precision to the minute) the breach was modified in ISO 8601 format. 
-            This will only differ from the AddedDate attribute if other attributes represented here are changed 
-            or data in the breach itself is changed (i.e. additional data is identified and loaded). 
-            It is always either equal to or greater then the AddedDate attribute, never less than.
-          type: string
-          format: date-time
-        dataClasses:
-          description: >
-            This attribute describes the nature of the data compromised in the breach and contains an alphabetically
-            ordered string array of impacted data classes. See https://haveibeenpwned.com/api/v3/dataclasses for list of dataclasses.
-          type: array
-          items:
-            type: string
-        isSensitive:
-          description: Indicates if the breach is considered [sensitive](https://haveibeenpwned.com/FAQs#SensitiveBreach)
-          type: boolean
     UserBreachState:
       type: object
-      description: Object describing the current breach state and resolutions
+      description: One entry of `breachedAccounts`. What a single address has resolved for the breach holding it. Each address carries its own list, so two addresses in the same breach can differ.
       required:
         - email
         - resolvedDataClasses
       properties:
         email:
-          description: The impacted email address
+          description: A monitored address the breach affected.
           type: string
           format: email
         resolvedDataClasses:
-          description: Data classes that have been resolved by user action, e.g. changing their password. Key-value object where key is the dataclass and the value is the timestamp of the resolution action.
-          type: object
-          # Right now we're not tracking things like timestamp or source (monitor vs. fx)
-          # but having an object gives flexibility in the future
-          additionalProperties:
-            type: object
-            properties:
-              resolvedAt:
-                type: string
-                format: date-time
+          # No timestamp, we store a checked list.
+          description: Data classes this user has marked resolved for this breach, in the privacy panel or on the Monitor website. A breach is resolved once this array holds every `Passwords` or `Email addresses` the Remote Settings record lists. That record can carry other data classes, and only the ones this API serves appear here.
+          type: array
+          items:
+            $ref: "#/components/schemas/ResolvedDataClass"
 
     UserBreach:
       type: object
-      description: A breach affecting 1 or more email addresses tracked by a Monitor User, and resolution actions taken
+      description: One item of the `GET /user/breaches` response. A breach, plus one `UserBreachState` for each monitored address it affected.
       required:
-        - breach
+        - id
         - breachedAccounts
       properties:
-        breach:
-          $ref: "#/components/schemas/Breach"
+        id:
+          # Not the internal numeric breach id.
+          description: The HIBP breach name, for example `Adobe`. It is the `Name` of the matching `fxmonitor-breaches` record, matched exactly and case sensitively.
+          type: string
         breachedAccounts:
           type: array
+          minItems: 1
           items:
             $ref: "#/components/schemas/UserBreachState"
 
-paths:
-  /user:
-    post:
-      description: >
-        Create a new Monitor user using FxA token; links the new Monitor user to the FxA account
-        specified in the token. Must only be used when terms have been accepted.
-      responses:
-        "201":
-          description: User created successfully.
-        "202":
-          description: Accepted; returned when user already exists
-        "401":
-          description: Authentication required
-        "403":
-          description: Not authorized, or FxA account no longer exists
+  responses:
+    Unauthorized:
+      description: No usable token. The `Authorization` header is missing or malformed, the token is not an access token, or FxA reports it as inactive, for example expired or revoked. Get a new token from FxA and retry once.
+      headers:
+        WWW-Authenticate:
+          required: true
+          description: Always `Bearer`, per RFC 6750.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            missingToken:
+              summary: No Bearer token in the `Authorization` header
+              value:
+                code: token-invalid
+                message: Missing or malformed token.
+            inactiveToken:
+              summary: FxA reports the token as inactive
+              value:
+                code: token-invalid
+                message: FxA reports this token as inactive.
+    Forbidden:
+      description: |
+        The token is valid but does not grant access. A new token will not help.
 
+        - `missing-scope`: the token lacks the Monitor scope. FxA should never issue such a token for this API, so this points to a client bug. Do not retry.
+        - `no-monitor-account`: this FxA account has no Monitor account, and this API never creates one. The user may sign up on the Monitor website later, but Monitor has no way to tell Firefox when they do, so ask again on your next scheduled poll.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            missingScope:
+              summary: Token does not carry the Monitor scope
+              value:
+                code: missing-scope
+                message: This token lacks the https://identity.mozilla.com/apps/monitor scope.
+            noMonitorAccount:
+              summary: No Monitor subscriber for this FxA account
+              value:
+                code: no-monitor-account
+                message: This Firefox account has no Monitor subscriber.
+    TooManyRequests:
+      description: Rate limited. Each account gets an hourly request budget, shared by both endpoints. Wait the interval in `Retry-After` if it is present, otherwise back off and retry.
+      headers:
+        Retry-After:
+          required: false
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: rate-limited
+            message: Too many requests. Retry after 60 seconds.
+    InternalError:
+      description: Something failed on our side. Retry, and keep any state you already hold.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: internal-error
+            message: Monitor could not complete this request.
+    ServiceUnavailable:
+      description: Monitor is unavailable, or FxA could not verify the token. Safe to retry, after the interval in `Retry-After` when it is present.
+      headers:
+        Retry-After:
+          required: false
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: unavailable
+            message: Monitor is temporarily unavailable.
+
+paths:
   /user/breaches:
     get:
-      description: >
-        Get breaches for an authenticated user. Returns a list of breaches; each item includes
-        per-email user state for monitored emails affected by that breach.
+      operationId: listUserBreaches
+      summary: List breaches affecting this user
+      # Passwords and emails, what the panel acts on.
+      description: |
+        Breaches that leaked passwords or email addresses, with resolution state for each monitored email the breach affected.
+
+        Sensitive breaches, as HIBP marks them, are never returned. The privacy panel must not surface one, so there is no parameter to ask for them. Remote Settings does carry them, flagged, because the credential manager is allowed to.
+
+        **Freshness.** Breach metadata comes from a catalog we refresh every 10 minutes, so a new breach can take that long to appear. The per user match is live on every request and is not cached, so there is no last known result to serve when it fails.
+
+        **Joining.** Almost every `id` resolves in `fxmonitor-breaches`, but the collection is slower than this API. It publishes daily, and each batch is signed only after a person reviews it, deliberately, because it ships to every Firefox. So a breach can be live here for days before Firefox sees it, and a HIBP rename retires an id. Skip an id you cannot resolve rather than erroring, and pick it up on a later poll.
+
+        **Cadence.** Poll no more than hourly, and once a day is enough. Breaches reach HIBP weeks or months after the incident, so polling harder gains nothing. Each account gets an hourly request budget, shared by both endpoints, and we answer the rest with a `429`.
+
+        **Unknown parameters.** We ignore query parameters we do not recognise, so adding one never breaks a request.
 
       parameters:
         - name: domain
           in: query
           required: false
-          description: >
-            Filter breaches by the breached site's primary domain (exact match), e.g. "example.com".
+          description: Filter by the breached site's primary domain, matched exactly. A breach filed under `twitter.com` does not match `x.com`.
           schema:
             type: string
             minLength: 1
@@ -140,60 +208,17 @@ paths:
             example:
               summary: Example domain
               value: example.com
-        - name: dataClasses
-          in: query
-          required: false
-          description: >
-            Filter breaches to those whose breach.dataClasses includes any (but not necessarily all) of the specified values.
-          schema:
-            type: array
-            items:
-              type: string
-          style: form
-          explode: true
-          examples:
-            passwords:
-              summary: Breaches that include passwords
-              value: ["passwords"]
-            pii:
-              summary: Breaches that include passwords or email addresses
-              value: ["passwords", "email-addresses"]
-        - name: unresolvedDataClasses
-          in: query
-          required: false
-          description: >
-            Filter breaches to those where one or more of the specified dataclasses
-            are still unresolved for the authenticated user, for at least one breached account.
-            A breach matches if any of the specified dataclasses are unresolved 
-            for at least one monitored email. Note that the breached accounts in the response are
-            not filtered by this parameter; the client will receive the complete set of breached account states
-            for the given breach.
-          schema:
-            type: array
-            items:
-              type: string
-          style: form
-          explode: true
-          examples:
-            passwords:
-              summary: Breaches with unresolved passwords
-              value: ["passwords"]
-        - name: includeSensitive
-          in: query
-          required: false
-          description: >
-            When set to `true`, includes breaches marked as sensitive in the response.
-            By default, sensitive breaches are excluded.
-          schema:
-            type: boolean
-          examples:
-            include:
-              summary: Include sensitive breaches
-              value: true
-
       responses:
         "200":
-          description: List of breaches associated with emails the user is monitoring
+          description: |
+            Breaches affecting emails this user is monitoring.
+
+            A breach missing from this list means we checked and this user is not affected by it. An empty array means that is true for every breach. A `200` is never a partial answer, so when the lookup fails we send a `503` instead.
+          headers:
+            Cache-Control:
+              description: Always `private, no-store`. This response is scoped to one user and must never be cached by a shared intermediary.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -204,50 +229,52 @@ paths:
                 hasBreaches:
                   summary: Breaches found
                   value:
-                    - breach:
-                        id: "Breach1"
-                        domain: "example.com"
-                        breachDate: "2023-04-10"
-                        addedDate: "2023-05-01T12:34:00Z"
-                        modifiedDate: "2023-05-01T12:34:00Z"
-                        dataClasses:
-                          - "email-addresses"
-                          - "passwords"
-                        isSensitive: false
+                    - id: "Adobe"
                       breachedAccounts:
                         - email: "alice@example.com"
-                          resolvedDataClasses:
-                            Passwords: {}
+                          resolvedDataClasses: ["passwords"]
+                    - id: "Facebook"
+                      breachedAccounts:
+                        - email: "alice@example.com"
+                          resolvedDataClasses: []
                 noResults:
                   summary: No breaches found
                   value: []
+        "400":
+          description: A query parameter failed validation, for example an empty or repeated `domain`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: invalid-request
+                message: "domain must not be empty."
         "401":
-          description: Authentication required
+          $ref: "#/components/responses/Unauthorized"
         "403":
-          description: Not authorized
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+          description: FxA could not verify the token, or we could not check this user against HIBP, so we do not know what they are affected by. Keep the breaches you already hold, do not clear them, and retry, after the interval in `Retry-After` when it is present.
 
   /user/breaches/resolutions:
     post:
+      operationId: createBreachResolutions
+      summary: Mark breaches resolved
       description: |
-        Bulk endpoint for breach resolutions.
+        Mark one or more breaches resolved, like "Mark as done" in the privacy panel. Resolutions only move one way, this API cannot unresolve a real user's breach.
 
-        Upsert resolution state for one or more breaches across one or more monitored email addresses.
+        Each entry resolves every data class this API serves that the breach leaked, `passwords` and `email-addresses`, for every monitored address the breach affected. There is no way to target one address or data class.
 
-        This operation is idempotent per `(email, dataClass, breachId)`. Repeating the same
-        request results in the same stored state and does not produce an error.
+        We skip a `breachId` that matches no breach affecting this user, for example one HIBP renamed or retired, and still apply the rest. There is nothing to resolve for it, so there is nothing to retry.
 
-        If `emails` is omitted within an individual resolution item, 
-        the update applies to all monitored email addresses affected by the breach referenced by `breachId`
-        for the authenticated user.
+        Idempotent per `breachId`. Repeated entries merge, and order does not matter.
 
-        **Authorization and privacy**
-        - All `emails` provided must be monitored by the authenticated user.
-        - For privacy reasons, if any provided email address is not associated with the authenticated
-          user, the server treats the request as if the resource does not exist and returns
-          `404 Not Found`.
-
-        **Atomicity**
-        - Requests are atomic: the update is applied to all targeted emails and dataclasses, or to none.
+        Atomic: one write covers every matched breach, so a request never applies halfway.
 
       requestBody:
         required: true
@@ -255,70 +282,76 @@ paths:
           application/json:
             schema:
               type: array
+              minItems: 1
               items:
-                type: object
-                additionalProperties: false
-                required:
-                  - dataClasses
-                  - resolved
-                  - breachId
-                properties:
-                  emails:
-                    type: array
-                    minItems: 1
-                    description: >
-                      Monitored email addresses to apply the update to. If omitted, applies to all
-                      monitored email addresses affected by the referenced breach.
-                    items:
-                      type: string
-                      format: email
-                  dataClasses:
-                    type: array
-                    minItems: 1
-                    description: Dataclasses to mark resolved/unresolved for the selected emails.
-                    items:
-                      type: string
-                  breachId:
-                    description: The unique breach identifier
-                    type: string
-                  resolved:
-                    type: boolean
-                    description: True to mark resolved; false to mark unresolved.
+                $ref: "#/components/schemas/BreachResolution"
             examples:
+              resolveOneBreach:
+                summary: Resolve one breach
+                value:
+                  - breachId: "Adobe"
               resolveMultipleBreaches:
                 summary: Resolve multiple breaches
                 value:
-                  - breachId: "Breach1"
-                    dataClasses: ["passwords"]
-                    resolved: true
-                  - breachId: "Breach2"
-                    dataClasses: ["passwords"]
-                    emails: ["alice@example.com"]
-                    resolved: true
-              resolvePasswordsOneEmail:
-                summary: Resolve Passwords for one email in one breach
-                value:
-                  - emails: ["alice@example.com"]
-                    dataClasses: ["passwords"]
-                    breachId: "Breach1"
-                    resolved: true
-              undoPasswordsAllEmailsInBreach:
-                summary: Unresolve Passwords resolution for all affected emails in multiple breaches
-                value:
-                  - dataClasses: ["passwords"]
-                    resolved: false
-                    breachId: "Breach1"
-                  - dataClasses: ["passwords"]
-                    resolved: false
-                    breachId: "Breach2"
+                  - breachId: "Adobe"
+                  - breachId: "LinkedIn"
       responses:
         "204":
-          description: Resolution state updated successfully.
+          description: Every matched breach is resolved. Unmatched ones were skipped.
         "400":
-          description: Invalid request (e.g., empty dataClasses, invalid email string format, non-unique breach IDs).
+          description: The body is not a non-empty JSON array of objects, each with a non-empty string `breachId`. Unknown properties and query parameters are ignored, not rejected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: invalid-request
+                message: "[0].breachId must be a non-empty string."
         "401":
-          description: Authentication required
+          $ref: "#/components/responses/Unauthorized"
         "403":
-          description: Not authorized
-        "404":
-          description: Breach or email not found (or not visible to this user)
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+          description: Something failed on our side. The batch may or may not be applied, so retry it, repeats are safe.
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+          description: FxA could not verify the token, we could not check this user against HIBP, or Monitor is unavailable. Nothing was written. Retry after the interval in `Retry-After` when it is present, otherwise later. Repeats are safe.
+    delete:
+      operationId: resetPersonaResolutions
+      summary: Reset a persona test account (test only)
+      description: |
+        Test only. Works for persona test accounts, never for real users. Personas are shared accounts with fake breaches, one per UI state, for teams building on this API. See the persona guide linked below for the list and how to sign in.
+
+        Returns a persona to its seed state, so you can run a flow again. Any other account that passes the shared checks (token, rate limit, `FirefoxApi` flag) gets `403` `persona-only`, and nothing changes. Before that, the usual `401`, `403`, `429` and `503` apply. It is not a way to unresolve a real user's breaches, and shipping client code should never call it.
+
+        Clears every resolution, then resolves the persona's seed breaches, for example `MonitorSyntheticAlpha` for `some`. Most personas have no seeds, so they end with nothing resolved.
+
+        Not atomic: it clears first, then writes the seeds. If it fails, call it again, repeats are safe.
+      externalDocs:
+        description: Persona guide, with each persona and its breaches
+        url: https://github.com/mozilla/blurts-server/blob/main/docs/synthetic-personas.md
+      responses:
+        "204":
+          description: The persona is back in its seed state.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`persona-only`: this account is not a persona on the `SyntheticBreaches` flag. `missing-scope` and `no-monitor-account` mean the same as on the other endpoints."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: persona-only
+                message: Only persona test accounts can reset.
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+          description: Something failed on our side. The reset may be half done, so call it again, repeats are safe.
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+          description: FxA could not verify the token, or the `FirefoxApi` flag is off for this account. Nothing was written. Retry later.

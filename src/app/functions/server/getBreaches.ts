@@ -10,18 +10,14 @@ import {
 } from "../../../utils/hibp";
 import { upsertBreaches } from "../../../db/tables/breaches";
 
-let breaches: Array<HibpLikeDbBreach>;
-
 export async function getBreaches(): Promise<HibpLikeDbBreach[]> {
-  if (breaches) {
-    return breaches;
-  }
+  let breaches: Array<HibpLikeDbBreach>;
   breaches = await getAllBreachesFromDb();
   logger.debug("loaded_breaches_from_database", {
     breachesLength: breaches.length,
   });
 
-  // if "breaches" table does not return results, fall back to HIBP request
+  // An empty result means an empty table or a failed read. Both re seed from HIBP
   if (breaches?.length < 1) {
     const breachesResponse = await fetchHibpBreaches();
     logger.debug(`loaded breaches from HIBP: ${breachesResponse.length}`);

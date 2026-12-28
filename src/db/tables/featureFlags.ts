@@ -56,6 +56,10 @@ export async function getDeletedFeatureFlags() {
 export const featureFlagNames = [
   "SidebarNavigationRedesign",
   "DisableLandingToDashboardRedirect",
+  // Gates /api/firefox/v1 until launch
+  "FirefoxApi",
+  // Personas only, never enable globally. See ADR 0009
+  "SyntheticBreaches",
 ] as const;
 
 export const adminOnlyFlags: FeatureFlagName[] = [

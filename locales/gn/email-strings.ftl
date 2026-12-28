@@ -12,6 +12,8 @@ email-header-button-sign-in = Eñemboheraguapy
 email-footer-support-heading = ¿Eporanduse { -brand-mozilla-monitor } rehegua?
 email-footer-support-content = Eike ore <support-link>Ñepytyvõha rendápe</support-link> eñepytyvõkuaa hag̃ua
 email-footer-trigger-transactional = Og̃uahẽ ko ñanduti veve eñemboheraguapýre { -brand-mozilla-monitor } ndive.
+email-footer-reason-subscriber = Og̃uahẽ ndéve ko ñe’ẽmondo ijehegui eñemboheraguapýre { -brand-mozilla-monitor } ndive. Og̃uahẽrõ ndéve jejavykuérõ, natekotevẽi ejapo mbaʼeve. Eikuaave hag̃ua, eike <support-link> { -brand-mozilla } Ñepytyvõ </support-link> rupi.
+email-footer-reason-subscriber-one-time = Og̃uahẽramo ndéve ko ñe’ẽmondo ijeheguietéva eñemboheraguapy rupi { -brand-monitor-plus } ndive. Nog̃uahẽmo’ãvéima ndéve ñe’ẽmondo koichagua. Eikuaave hag̃ua hesegua, eike <support-link> { -brand-mozilla } ñepytyvõ </support-link>-pe.
 # Variables:
 #    $support_link (string) - The URL the user can visit for support, e.g. "https://support.mozilla.org"
 email-footer-support-content-plain =
@@ -80,3 +82,21 @@ email-breach-alert-all-data-points-title = Ne mba’ekuaarã imarãkuaa:
 email-breach-alert-all-next-steps-lead = Rombohapéta mba’éichapa emoĩporãta ko mba’ekuaarã ñembogua.
 email-breach-alert-all-next-steps-cta-label = Ñañepyrũkatu
 email-breach-alert-all-next-steps-button-dashboard = Eho ñangarekoha rupápe
+
+## Breach alert redesigned strings
+
+# $company-name is the name of the company/site that was breached.
+email-breach-alert-all-hero-heading-1 = Mba’emimi mba’ekuaarã ñembogua { $company-name }
+email-breach-alert-all-source-title-1 = Mba’emimi ñembogua
+email-breach-alert-company = Mba’apohaguasu
+email-breach-alert-date-of-breach = Ñembogua arange:
+email-breach-alert-info-exposed = Ne marandu ivaikuaa:
+email-breach-alert-next-steps = Jeku’e tenonderãva
+email-breach-alert-next-steps-description = <sign_in_link>Eike </sign_in_link> nde { -brand-mozilla-monitor } jehecha rupápe. Rohechaukáta ndéve mba’éichapa ikatúta emoĩporã uperire.
+email-breach-alert-all-next-steps-button-resolve-breach-on-dashboard = Emyatyrõ ñembogua jehechaha rupápe
+email-breach-alert-faqs-title = FAQs
+email-breach-alert-faq-qn-1 = ¿Mba’ére og̃uahẽ chéve kóva?
+email-breach-alert-faq-ans-1 = Eñemboheraguapy og̃uahẽ hag̃ua mba’ekuaarã ñembogua. <link_to_settings>Embohekopyahu erohoryvéva</link_to_settings> ejapose vove ñembohekohápe.
+email-breach-alert-faq-qn-2 = ¿Mba’ére ndaikuaái ko mba’apoha térã tenda?
+email-breach-alert-faq-qn-3 = ¿Mba’épa mba’ekuaarã kyhyjerã ñembogua?
+email-breach-alert-faq-qn-4 = ¿Mba’e { -brand-mozilla-monitor }?

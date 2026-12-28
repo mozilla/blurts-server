@@ -35,7 +35,9 @@ test("EmailUtils.sendEmail before .init() fails", async () => {
   const expectedError = "SMTP transport not initialized";
 
   await expect(() =>
-    sendEmail("test@example.com", "subject", "<html>test</html>"),
+    sendEmail("test@example.com", "subject", "<html>test</html>", {
+      emailType: "breach-alert",
+    }),
   ).rejects.toThrow(expectedError);
 });
 
@@ -101,8 +103,17 @@ test("EmailUtils.sendEmail with recipient, subject, template, context calls gTra
   expect(result).toBe("verified");
 
   expect(
-    await sendEmail("test@example.com", "subject", "<html>test</html>"),
+    await sendEmail("test@example.com", "subject", "<html>test</html>", {
+      emailType: "breach-alert",
+    }),
   ).toBe(sendMailInfo);
+  expect(mockedTransporter.sendMail).toHaveBeenCalledWith(
+    expect.objectContaining({
+      headers: expect.objectContaining({
+        "x-ses-message-tags": "email_type=breach-alert",
+      }),
+    }),
+  );
   expect(mockedLoggerModule.logger.info).toHaveBeenCalledWith(
     "sent_email",
     sendMailInfo,
@@ -127,7 +138,9 @@ test("EmailUtils.sendEmail rejects with error", async () => {
 
   expect(await initEmail("smtps://test:test@test:1")).toBe("verified");
   await expect(() =>
-    sendEmail("test@example.com", "subject", "<html>test</html>"),
+    sendEmail("test@example.com", "subject", "<html>test</html>", {
+      emailType: "breach-alert",
+    }),
   ).rejects.toThrow("error");
   expect(mockedLoggerModule.logger.error).toHaveBeenCalled();
 });
@@ -152,7 +165,9 @@ test("EmailUtils.init with empty host uses jsonTransport. logs messages", async 
 
   expect(await initEmail("smtps://test:test@test:1")).toBe("verified");
   expect(
-    await sendEmail("test@example.com", "subject", "<html>test</html>"),
+    await sendEmail("test@example.com", "subject", "<html>test</html>", {
+      emailType: "breach-alert",
+    }),
   ).toBe(sendMailInfo);
   expect(mockedLoggerModule.logger.info).toHaveBeenCalledWith(
     "sent_email",

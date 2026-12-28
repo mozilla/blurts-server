@@ -18,7 +18,14 @@ import {
   BREACHES_EXPIRY_SECONDS,
 } from "../db/redis/client.ts";
 import { config } from "../config.ts";
-import { incKanonFailure, incKanonRequest } from "./metrics.ts";
+import {
+  incBreachesCacheFallback,
+  incHibpRangeSearch,
+  incKanonFailure,
+  incKanonRequest,
+  type HibpRangeSearchOutcome,
+} from "./metrics.ts";
+import { UpstreamUnavailableError } from "./error.ts";
 import { captureException } from "@sentry/node";
 
 // TODO: fix hardcode
@@ -71,7 +78,7 @@ async function _throttledFetch(
     meters?.requests?.();
     const response = await fetch(url, reqOptions);
     if (response.ok) {
-      return await response.json() as unknown;
+      return (await response.json()) as unknown;
     }
     switch (response.status) {
       case 404:
@@ -129,7 +136,11 @@ export type HibpGetBreachesResponse = Array<{
   Domain: string;
   AddedDate: ISO8601DateString;
   BreachDate: ISO8601DateString;
-  DataClasses: Array<keyof HibpBreachDataTypes>;
+  // Raw from HIBP, so Title Case: "Email addresses".
+  // Stays string[] because HIBP sends far more data types
+  // than HibpLabelByDataType names, and HIBP invents new ones.
+  // See HibpLikeDbBreach below for the kebab-case version.
+  DataClasses: string[];
   Description: string;
   LogoPath: string;
   IsFabricated: boolean;
@@ -176,15 +187,15 @@ async function kAnonReq(path: string, options = {}) {
 /* c8 ignore stop */
 
 /**
- * Sanitize data classes
+ * Sanitize a single data class string
  * ie. "Email Addresses" -> "email-addresses"
  *
- * @returns Array sanitized data classes array
+ * @returns Sanitized data class string
  */
 // TODO: Add unit test when changing this code:
 /* c8 ignore start */
-function formatDataClassesArray(dataClasses: Array<keyof HibpBreachDataTypes>) {
-  return dataClasses.map((dataClass) =>
+export function formatDataClass(dataClass: string): string {
+  return (
     dataClass
       .toLowerCase()
       // Replace non-alphanumeric characters, except for dashes, by dashes:
@@ -192,8 +203,23 @@ function formatDataClassesArray(dataClasses: Array<keyof HibpBreachDataTypes>) {
       // Replace 2 or more consecutive dashes by a single dash:
       .replace(/-{2,}/g, "-")
       // Remove dashes at the start or end of the data class:
-      .replace(/(^-|-$)/g, ""),
-  ) as Array<HibpBreachDataTypes[keyof HibpBreachDataTypes]>;
+      .replace(/(^-|-$)/g, "")
+  );
+}
+/* c8 ignore stop */
+
+/**
+ * Sanitize data classes
+ * ie. "Email Addresses" -> "email-addresses"
+ *
+ * @returns Array sanitized data classes array
+ */
+// TODO: Add unit test when changing this code:
+/* c8 ignore start */
+function formatDataClassesArray(dataClasses: string[]) {
+  return dataClasses.map((dataClass) => formatDataClass(dataClass)) as Array<
+    HibpBreachDataTypes[keyof HibpBreachDataTypes]
+  >;
 }
 /* c8 ignore stop */
 
@@ -219,6 +245,7 @@ export type HibpLikeDbBreach = {
   PwnCount: BreachRow["pwn_count"];
   Description: BreachRow["description"];
   LogoPath: BreachRow["logo_path"];
+  // Converted at ingestion, so kebab-case: "email-addresses".
   DataClasses: BreachRow["data_classes"];
   IsVerified: BreachRow["is_verified"];
   IsFabricated: BreachRow["is_fabricated"];
@@ -236,9 +263,10 @@ function dbToHibp(breach: BreachRow): HibpLikeDbBreach {
     Name: breach.name,
     Title: breach.title,
     Domain: breach.domain,
-    BreachDate: breach.breach_date,
-    AddedDate: breach.added_date,
-    ModifiedDate: breach.modified_date,
+    // Rehydrate cached ISO strings to Date. See MNTOR-5317.
+    BreachDate: new Date(breach.breach_date),
+    AddedDate: new Date(breach.added_date),
+    ModifiedDate: new Date(breach.modified_date),
     PwnCount: breach.pwn_count,
     Description: breach.description,
     LogoPath: breach.logo_path,
@@ -261,31 +289,49 @@ function dbToHibp(breach: BreachRow): HibpLikeDbBreach {
  * Get all breaches from the database table "breaches",
  * sanitize it, and return a javascript array
  */
-// TODO: Add unit test when changing this code:
-/* c8 ignore start */
 async function getAllBreachesFromDb(): Promise<HibpLikeDbBreach[]> {
-  let dbBreaches: BreachRow[] = [];
-  const rClient = redisClient();
+  let rClient: ReturnType<typeof redisClient> | undefined;
+  let cached: BreachRow[] = [];
+  let redisFaulted = false;
 
   try {
-    // attempts to fetch breaches from Redis first
-    let redisBreaches;
-    if (rClient) {
-      redisBreaches = JSON.parse(
-        (await rClient.get(REDIS_ALL_BREACHES_KEY)) || "[]",
-      ) as BreachRow[];
-    }
+    rClient = redisClient();
+    cached = JSON.parse(
+      (await rClient.get(REDIS_ALL_BREACHES_KEY)) || "[]",
+    ) as BreachRow[];
+  } catch (e) {
+    redisFaulted = true;
+    logger.error("get_breaches_from_redis_failed", {
+      exception: "Failed to read breaches from redis: " + (e as string),
+    });
+    // The earliest app-side sign of Redis failing.
+    incBreachesCacheFallback("get-all-breaches");
+  }
 
-    if (!redisBreaches || redisBreaches.length < 1) {
-      // if Redis fails, attempt to get breaches from Postgres and set Redis
-      logger.warn("get_all_breaches_from_db", {
-        exception: "Failed to fetch breaches in redis",
-      });
+  if (cached.length > 0) {
+    logger.info("get_breaches_from_redis_successful", {
+      numOfBreaches: cached.length,
+    });
+    return cached.map(dbToHibp);
+  }
 
-      dbBreaches = await getAllBreaches();
-      logger.info("get_all_breaches_from_db_successful", {
-        numOfBreaches: dbBreaches.length,
-      });
+  // A cache miss and a Redis fault both read Postgres.
+  let dbBreaches: BreachRow[];
+  try {
+    dbBreaches = await getAllBreaches();
+    logger.info("get_all_breaches_from_db_successful", {
+      numOfBreaches: dbBreaches.length,
+    });
+  } catch (e) {
+    logger.error("get_all_breaches_from_db_failed", {
+      exception: "No breaches exist in the database: " + (e as string),
+    });
+    return [];
+  }
+
+  // Only refill after a miss; a faulted Redis would just stall again.
+  if (!redisFaulted && rClient) {
+    try {
       await rClient.set(
         REDIS_ALL_BREACHES_KEY,
         JSON.stringify(dbBreaches),
@@ -293,24 +339,17 @@ async function getAllBreachesFromDb(): Promise<HibpLikeDbBreach[]> {
         BREACHES_EXPIRY_SECONDS, // 12 hours
       );
       logger.info("set_breaches_in_redis_successful");
-    } else {
-      dbBreaches = redisBreaches;
-      logger.info("get_breaches_from_redis_successful", {
-        numOfBreaches: dbBreaches.length,
+    } catch (e) {
+      logger.error("set_breaches_in_redis_failed", {
+        exception: "Failed to write breaches to redis: " + (e as string),
       });
     }
-  } catch (e) {
-    logger.error("get_all_breaches_from_db", {
-      exception: "No breaches exist in the database: " + (e as string),
-    });
-    return [];
   }
 
   // TODO: we can do some filtering here for the most commonly used fields
   // TODO: change field names to camel case
   return dbBreaches.map(dbToHibp);
 }
-/* c8 ignore stop */
 
 /**
  * Filter breaches that we would not like to show.
@@ -333,6 +372,83 @@ export type BreachedAccountResponse = Array<{
   hashSuffix: string;
   websites: string[];
 }>;
+
+/** Fail fast; Firefox retries later */
+const HIBP_RANGE_TIMEOUT_MS = 5000;
+
+/** Counts the failure, then builds its error */
+function hibpRangeFailure(
+  outcome: HibpRangeSearchOutcome,
+  options: ErrorOptions & { status?: number } = {},
+) {
+  incHibpRangeSearch(outcome, options.status);
+  return new UpstreamUnavailableError("hibp", outcome, options);
+}
+
+/**
+ * Breach names HIBP lists for one email hash.
+ * Unlike getBreachesForEmail, it never retries,
+ * and throws UpstreamUnavailableError on failure.
+ */
+export async function searchHibpRange(sha1: string): Promise<string[]> {
+  const sha1Upper = sha1.toUpperCase();
+  const sha1Prefix = sha1Upper.slice(0, 6);
+  const url = `${config.hibpKanonApiRoot}/range/search/${sha1Prefix}`;
+
+  let response: Response;
+  try {
+    incKanonRequest();
+    response = await fetch(url, {
+      headers: {
+        "User-Agent": HIBP_USER_AGENT,
+        Accept: "application/json",
+        "Hibp-Enterprise-Api-Key": config.hibpKanonApiToken,
+      },
+      signal: AbortSignal.timeout(HIBP_RANGE_TIMEOUT_MS),
+    });
+  } catch (error) {
+    // AbortSignal.timeout throws a TimeoutError
+    const isTimeout = (error as Error)?.name === "TimeoutError";
+    throw hibpRangeFailure(isTimeout ? "timeout" : "network-error", {
+      cause: error,
+    });
+  }
+
+  // No hash has this prefix
+  if (response.status === 404) {
+    incHibpRangeSearch("not-found");
+    return [];
+  }
+  if (!response.ok) {
+    incKanonFailure(response.status);
+    throw hibpRangeFailure("http-error", { status: response.status });
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    throw hibpRangeFailure("invalid-body", {
+      status: response.status,
+      cause: error,
+    });
+  }
+  // Valid JSON, wrong shape
+  if (!Array.isArray(body)) {
+    throw hibpRangeFailure("invalid-body", { status: response.status });
+  }
+  const accounts = body as BreachedAccountResponse;
+
+  // Other suffixes belong to other people.
+  // The mock answers one entry for any hash.
+  const ours = isUsingMockHIBPEndpoint()
+    ? accounts[0]
+    : accounts.find((account) => account?.hashSuffix === sha1Upper.slice(6));
+  const websites = ours?.websites ?? [];
+
+  incHibpRangeSearch(websites.length > 0 ? "match" : "no-match");
+  return websites;
+}
 
 /**
  * A range of hashes can be searched by passing the hash prefix in a GET request:

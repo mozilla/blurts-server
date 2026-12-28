@@ -185,7 +185,7 @@ describe("Settings page redesign", () => {
       );
       render(<ComposedStory />);
 
-      const maxEmailsIndicator = screen.getByText("Add up to ⁨20⁩");
+      const maxEmailsIndicator = screen.getByText("Add up to \u206820\u2069");
       expect(maxEmailsIndicator).toBeInTheDocument();
     });
 
@@ -198,7 +198,7 @@ describe("Settings page redesign", () => {
         <ComposedStory enabledFeatureFlags={["SidebarNavigationRedesign"]} />,
       );
 
-      const maxEmailsIndicator = screen.getByText("Add up to ⁨20⁩");
+      const maxEmailsIndicator = screen.getByText("Add up to \u206820\u2069");
       expect(maxEmailsIndicator).toBeInTheDocument();
     });
 
@@ -266,7 +266,7 @@ describe("Settings page redesign", () => {
       });
 
       const confirmationDialog = screen.getByRole("dialog", {
-        name: "Verification link sent to ⁨mail@example.com⁩",
+        name: "Verification link sent to \u2068mail@example.com\u2069",
       });
       expect(confirmationDialog).toBeInTheDocument();
     });
@@ -395,11 +395,13 @@ describe("Settings page redesign", () => {
       );
       render(<ComposedStory />);
       expect(
-        screen.getByRole("heading", { name: "Delete ⁨Monitor⁩ account" }),
+        screen.getByRole("heading", {
+          name: "Delete \u2068Monitor\u2069 account",
+        }),
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "This will permanently delete your ⁨Monitor⁩ account and turn off all notifications.",
+          "This will permanently delete your \u2068Monitor\u2069 account and turn off all notifications.",
         ),
       ).toBeInTheDocument();
     });
@@ -430,7 +432,7 @@ describe("Settings page redesign", () => {
       const dialog = screen.getByRole("dialog");
       expect(
         within(dialog).getByText(
-          "All of your ⁨Monitor⁩ account information will be deleted and we\u2019ll no longer monitor for new data breaches. This will not delete your ⁨Mozilla account⁩.",
+          "All of your \u2068Monitor\u2069 account information will be deleted and we\u2019ll no longer monitor for new data breaches. This will not delete your \u2068Mozilla account\u2069.",
         ),
       ).toBeInTheDocument();
 

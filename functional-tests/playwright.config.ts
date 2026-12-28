@@ -13,6 +13,7 @@ import { FeatureFlagName } from "../src/db/tables/featureFlags";
 import "../src/config";
 import { createTestClientRegionToken } from "../src/app/functions/server/testCountryCodeToken";
 import { getBaseTestEnvUrl } from "./utils/environment";
+import { getFxaCiHeaders } from "./utils/fxa";
 
 /**
  * @see https://playwright.dev/docs/test-configuration
@@ -110,13 +111,14 @@ export const projects = locations.flatMap((geo) =>
           geolocation: geo.geolocation,
           locale: geo.locale,
           permissions: ["geolocation"],
-          enabledFeatureFlags: getEnabledFeatureFlags(),
+          enabledFeatureFlagsForProject: getEnabledFeatureFlags(),
           extraHTTPHeaders: {
             "Accept-Language": `${geo.locale},${geo.name.toLowerCase()};q=1.0`,
             "X-Client-Region": geo.name.toLowerCase(),
             "x-forced-client-region-token": createTestClientRegionToken(
               geo.name.toLowerCase(),
             ),
+            ...getFxaCiHeaders(),
           },
         },
       }) as const satisfies Project,
@@ -147,7 +149,7 @@ export default defineConfig({
   /* Use a custom percentage of available workers in CI and default locally */
   workers: process.env.CI ? "75%" : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: process.env.CI ? [["github"], ["html"]] : "html",
+  reporter: process.env.CI ? [["github"]] : "html",
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
@@ -159,13 +161,10 @@ export default defineConfig({
       process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
         ? "on"
         : "only-on-failure",
-    /* Automatically record video when tests fail */
-    video: "retain-on-failure",
-    /* Collect trace when tests fail, or if it's a manually-triggered run. See https://playwright.dev/docs/trace-viewer */
-    trace:
-      process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
-        ? "on"
-        : "retain-on-failure",
+    /* Video and trace disabled in CI to prevent secret leakage in artifacts */
+    video: process.env.CI ? "off" : "retain-on-failure",
+    /* Collect trace when tests fail. See https://playwright.dev/docs/trace-viewer */
+    trace: process.env.CI ? "off" : "retain-on-failure",
   },
   /* Configure projects for major browsers */
   projects: [
@@ -184,6 +183,9 @@ export default defineConfig({
     {
       name: "global-teardown",
       testMatch: /global-teardown/,
+      // Deleting accounts is not idempotent: a retry finds the accounts the
+      // first attempt already deleted and fails with a misleading error.
+      retries: 0,
     },
   ],
   /* Folder for test artifacts such as screenshots, videos, traces, etc. */

@@ -20,6 +20,8 @@ const meta: Meta<FC<BreachAlertEmailProps>> = {
   args: {
     l10n: getL10n("en"),
     utmCampaignId: "breach-alert",
+    unsubscribeLink:
+      "https://example.com/unsubscribe/breach-alerts?token=abc123",
     subscriber: {
       fxa_profile_json: {
         locale: "en-US",
@@ -32,22 +34,9 @@ const meta: Meta<FC<BreachAlertEmailProps>> = {
 export default meta;
 type Story = StoryObj<FC<BreachAlertEmailProps>>;
 
-export const BreachAlertEmailNonUsStory: Story = {
-  name: "Breach alert/Non-US",
-  args: {
-    breach: createRandomHibpListing(),
-    breachedEmail: "example@example.com",
-    subscriber: {
-      fxa_profile_json: {
-        locale: "en-CA",
-        subscriptions: ["not-monitor-plus"],
-      },
-    } as SubscriberRow,
-  },
-};
-
-export const BreachAlertEmailWithUnsubscribeLinkStory: Story = {
-  name: "Breach alert/With unsubscribe link",
+/** Light purple hero banner, breach details as plain text, inline Q&A FAQs. */
+export const BreachAlertEmailDefaultStory: Story = {
+  name: "Breach alert (Default)",
   args: {
     breach: createRandomHibpListing(),
     breachedEmail: "example@example.com",
