@@ -97,6 +97,13 @@ describe("breachMessageHandler", () => {
     );
 
     expect(res).toEqual({ success: true, errors: 0, notified: 2, skipped: 1 });
+    expect(logger.info).toHaveBeenCalledWith("Notification summary", {
+      breachAlertName: defaultBreachName,
+      success: true,
+      errors: 0,
+      notified: 2,
+      skipped: 1,
+    });
     expect(vi.mocked(Sentry.captureMessage)).not.toHaveBeenCalled();
     expect(subs.findByHashes).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledTimes(2);
