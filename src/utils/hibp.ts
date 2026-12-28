@@ -71,7 +71,7 @@ async function _throttledFetch(
     meters?.requests?.();
     const response = await fetch(url, reqOptions);
     if (response.ok) {
-      return await response.json();
+      return await response.json() as unknown;
     }
     switch (response.status) {
       case 404:
