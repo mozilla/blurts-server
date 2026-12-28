@@ -323,7 +323,10 @@ export async function breachMessageHandler(
     notified,
     skipped,
   };
-  logger.info("Notification summary", output);
+  logger.info("Notification summary", {
+    breachAlertName: breachAlert.Name,
+    ...output,
+  });
   return output;
 }
 
