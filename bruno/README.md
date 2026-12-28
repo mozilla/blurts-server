@@ -85,7 +85,7 @@ FxA sits behind a web application firewall (WAF) that blocks scripted logins. Fx
 
 `get-token.py` reads it from the `FxA CI WAF token (FxA stage)` or `(FxA prod)` item in the "Firefox Monitor Personas" vault, or from `CI_WAF_TOKEN`. Without it, FxA blocks the login, and the script points you to the fallback below.
 
-The prod item does not exist yet, so on `prod` use the fallback for now.
+The prod token isn't in the vault yet, so on `prod` use the fallback for now.
 
 ### Fallback: copy a token from Firefox
 
