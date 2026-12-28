@@ -31,15 +31,8 @@ Once per machine, from the root of your `blurts-server` checkout:
 The `me` account uses your own FxA account. For each server you use:
 
 1. **Save your FxA login in 1Password** and put its title or item ID in your `.env`. Create that file with `cp bruno/collections/firefox-api/.env.example bruno/collections/firefox-api/.env`, or edit it if it exists. Stage and prod are separate FxA accounts: local, dev and stage use your FxA stage account (`FXA_ME_OP_ITEM_STAGE`), prod uses your FxA prod account (`FXA_ME_OP_ITEM_PROD`).
-2. **Sign in to that server's Monitor website once,** so you have a Monitor account. Without one, every call returns `403 no-monitor-account`.
+2. **Sign in to that server's Monitor website once,** so you have a Monitor account. Without one, every call returns `403 no-monitor-account`. The site's address is that server's `baseUrl` in [`environments/`](collections/firefox-api/environments/), without `/api/firefox/v1`.
 3. **Get your email onto the server's `FirefoxApi` feature flag**, at `/admin/feature-flags` on that server, e.g. `https://monitor-stage.allizom.org/admin/feature-flags`. Only Monitor admins can open it, so otherwise ask the Monitor team. Without it, every call returns `503 unavailable` with no `Retry-After` header.
-
-| Server  | Monitor website                                      | FxA account |
-| ------- | ---------------------------------------------------- | ----------- |
-| `local` | `http://localhost:6060`                              | stage       |
-| `dev`   | `https://dev.monitor.nonprod.webservices.mozgcp.net` | stage       |
-| `stage` | `https://monitor-stage.allizom.org`                  | stage       |
-| `prod`  | `https://monitor.mozilla.org`                        | prod        |
 
 ### Troubleshooting
 
