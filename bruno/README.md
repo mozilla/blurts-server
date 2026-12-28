@@ -100,7 +100,7 @@ When the script fails, have Firefox mint the token:
 
 ## Requests
 
-- `breaches/` has one request per operation in `openapi.yml`. `domain` is a variable on each server.
+- `breaches/` has one request per operation in `openapi.yml`.
 - **Warning:** `Resolve breaches` on a real account cannot be undone. Only personas can reset.
 
 ## Flows
