@@ -10,7 +10,7 @@ import { toast } from "react-toastify";
 import Meta, { ConfirmationState } from "./UnsubscribeBreachAlertsView.stories";
 
 vi.mock("next-auth/react", () => ({
-  signIn: vi.fn(),
+  signIn: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("../../../hooks/useTelemetry");

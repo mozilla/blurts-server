@@ -3,12 +3,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 "use client";
-import { signOut } from "next-auth/react";
+import { signOutOfFxa } from "@/app/functions/client/fxaAuth";
 import { useEffect } from "react";
 
 export default function LogoutPage() {
   useEffect(() => {
-    void signOut({
+    signOutOfFxa({
       redirect: true,
       callbackUrl: "/",
     });

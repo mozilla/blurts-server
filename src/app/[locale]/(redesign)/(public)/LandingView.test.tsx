@@ -15,7 +15,7 @@ import { mockIsIntersecting } from "react-intersection-observer/test-utils";
 
 vi.mock("next-auth/react", () => {
   return {
-    signIn: vi.fn(),
+    signIn: vi.fn().mockResolvedValue(undefined),
     useSession: vi.fn(() => {
       return {};
     }),
