@@ -1,0 +1,6 @@
+name: prod
+variables:
+  - name: baseUrl
+    description: From servers in openapi.yml
+    value: https://monitor.mozilla.org/api/firefox/v1
+# Prod: POST on a real account cannot be undone.
