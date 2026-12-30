@@ -6,7 +6,7 @@ The different types of templates for emails are located in `src/views/emails`. D
 
 ### Email verification
 
-We send this email to users in order to verify that is indeed them that are adding their email address to be monitored.
+We send this email to users in order to verify that it is indeed them that are adding their email address to be monitored.
 
 - User adds a new email address to be monitored
 - We send the user an email with a link to verify and add their email
@@ -49,7 +49,7 @@ The _admin preview_ is reachable under `/admin/emails`. It has one addition to t
 
 You can switch between the [email templates](#email-types) using the dropdown select.
 
-Except for the `Breach notification` email, all of the templates are populated with dummy data. The breaches for the notification email template are populated by the breaches data that we use for the Mailintor address.
+Except for the `Breach notification` email, all of the templates are populated with dummy data. The breaches for the notification email template are populated by the breaches data that we use for the Mailinator address.
 
 ### Sending test emails
 

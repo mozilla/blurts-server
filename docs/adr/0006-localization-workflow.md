@@ -23,7 +23,7 @@ The current L10N workflow is a complex, multiple manual-step process to sync str
 
 ## Decision Outcome
 
-Separate Repo / Automated Syncing because is has the best experience (that process/security allows) for both developers and localizers.
+Separate Repo / Automated Syncing because it has the best experience (that process/security allows) for both developers and localizers.
 
 Final process is an automated pull request workflow. The automation runs once a day, and creates a PR that needs to be manually reviewed.
 
@@ -37,7 +37,7 @@ Instead of having Pontoon read and write translations from a separate branch, Re
 
 - Bad, git submodules are complex and have led to complex merge conflict issues in the past.
 - Bad, The developer cannot add new English strings to the repository, they need to be added to the l10n repository.
-  - This led the Relay team to create a [pendingTranslations.ftl](https://github.com/mozilla/fx-private-relay/blob/main/frontend/pendingTranslations.ftl) file to fill this gap. These strings are not tracked by L10N team and this files contents should constantly be removed/blank.
+  - This led the Relay team to create a [pendingTranslations.ftl](https://github.com/mozilla/fx-private-relay/blob/main/frontend/pendingTranslations.ftl) file to fill this gap. These strings are not tracked by L10N team and this file's contents should constantly be removed/blank.
 - Bad, Adding new strings to the l10n repository is a manual process (pull request).
 
 ### Separate Repo / Semi-automated Syncing

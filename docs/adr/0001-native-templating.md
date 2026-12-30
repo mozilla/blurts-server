@@ -29,7 +29,7 @@ Chosen option: 3, because Template Literal technology is more modern than the ot
 
 * Both front and back-end developers can contribute to templates without knowing proprietary syntax or patterns; it's all just Javascript.
 * Functions directly related to a template can now be included in that module, rather than dispersed among "helper" files.
-* Template rendering speed is improved by using native code, instead of additional processing through a 3rd-party engine. (Published benchmarks are scarse, but supporting links below)
+* Template rendering speed is improved by using native code, instead of additional processing through a 3rd-party engine. (Published benchmarks are scarce, but supporting links below)
 * No longer need to maintain or resolve vulnerabilities relating to Handlebars and other associated 3rd-party connectors
 * A more modern codebase is more likely to attract volunteer open-source development
 
@@ -44,7 +44,7 @@ Chosen option: 3, because Template Literal technology is more modern than the ot
 Rebuild the site using Handlebars
 
 * Good, because Handlebars is very mature and has been used successfully in many apps
-* Bad, because Handlebars is outdated tech, initially created in 2009 to to fill a void that has since been filled by native templating solutions
+* Bad, because Handlebars is outdated tech, initially created in 2009 to fill a void that has since been filled by native templating solutions
 * Bad, because Handlebars is a 3rd-party tool prone to vulnerabilities
 * Bad, because Handlebars uses a proprietary syntax and requires abiding by its rules – anything beyond basic templating requires extra thought
 
