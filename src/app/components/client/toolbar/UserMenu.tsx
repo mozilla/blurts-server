@@ -7,7 +7,7 @@
 import { useRef } from "react";
 import Image from "next/image";
 import { Session } from "next-auth";
-import { signOut } from "next-auth/react";
+import { signOutOfFxa } from "@/app/functions/client/fxaAuth";
 import { Item, useMenuTriggerState, useTreeState } from "react-stately";
 import {
   mergeProps,
@@ -69,7 +69,7 @@ export const UserMenu = (props: UserMenuProps) => {
         recordTelemetry("ctaButton", "click", {
           button_id: "sign_out_user_menu",
         });
-        void signOut({ callbackUrl: "/" });
+        signOutOfFxa({ callbackUrl: "/" });
         break;
     }
   };

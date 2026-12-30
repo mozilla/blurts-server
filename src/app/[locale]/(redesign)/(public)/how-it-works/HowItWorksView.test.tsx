@@ -15,7 +15,7 @@ import { useTelemetry } from "../../../../hooks/useTelemetry";
 
 vi.mock("next-auth/react", () => {
   return {
-    signIn: vi.fn(),
+    signIn: vi.fn().mockResolvedValue(undefined),
     useSession: vi.fn(() => {
       return {};
     }),

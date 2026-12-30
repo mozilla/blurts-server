@@ -5,7 +5,7 @@
 "use client";
 
 import { ComponentProps, useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOutOfFxa } from "@/app/functions/client/fxaAuth";
 import { Button } from "../../../../../../components/client/Button";
 import { type onDeleteAccount } from "./actions";
 import { useTelemetry } from "../../../../../../hooks/useTelemetry";
@@ -38,7 +38,7 @@ export const DeleteAccountButton = (
         void props
           .onDeleteAccount()
           .then(() => {
-            void signOut({ callbackUrl: "/" });
+            signOutOfFxa({ callbackUrl: "/" });
           })
           .catch(() => {
             setIsSubmitting(false);

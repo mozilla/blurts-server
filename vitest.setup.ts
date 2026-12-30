@@ -41,6 +41,12 @@ if (typeof window !== "undefined") {
   beforeEach(() => {
     vi.resetModules();
     setupIntersectionMocking(vi.fn);
+    // Each test is a fresh page visit. Signal that the way the back/forward
+    // cache does. This resets per-page state, such as the one-auth-call guard
+    // in fxaAuth.ts.
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
   });
   afterEach(() => {
     resetIntersectionMocking();
