@@ -10,9 +10,6 @@ guided-resolution-flow-next-arrow = Prejsť na nasledujúci krok
 guided-resolution-flow-next-arrow-sub-step = Prejsť na ďalší výsledok
 guided-resolution-flow-step-navigation-label = Kroky sprievodcu
 
-# Celebration screens
-
-
 ## Shared CTA labels
 
 fix-flow-celebration-next-label = Poďme chrániť naďalej
@@ -41,9 +38,6 @@ fix-flow-celebration-leaked-passwords-description-next-dashboard = Veľmi dobré
 
 fix-flow-celebration-security-recommendations-title = Dokončili ste všetky naše odporúčania!
 fix-flow-celebration-security-recommendations-description-next-dashboard = Veľmi dobré! Dosiahli ste posledný z vašich krokov. Na nástenke si môžete pozrieť všetky položky, vykonať akcie a sledovať svoj pokrok.
-
-# High Risk Data Breaches
-
 high-risk-breach-heading = Toto je potrebné urobiť
 high-risk-breach-subheading = Toto si vyžaduje prístup k vašim citlivým informáciám, takže to budete musieť vyriešiť manuálne.
 # Variables
@@ -52,7 +46,6 @@ high-risk-breach-summary =
     { $num_breaches ->
         [one] Údaj sa objavil v { $num_breaches } úniku údajov:
         [few] Údaj sa objavil v { $num_breaches } únikoch údajov:
-        [many] Údaj sa objavil v { $num_breaches } únikoch údajov:
        *[other] Údaj sa objavil v { $num_breaches } únikoch údajov:
     }
 # Variables
@@ -69,35 +62,22 @@ high-risk-breach-estimated-time =
     { $estimated_time ->
         [one] Odhadovaný čas: viac ako { $estimated_time } minúta
         [few] Odhadovaný čas: viac ako { $estimated_time } minúty
-        [many] Odhadovaný čas: viac ako { $estimated_time } minút
        *[other] Odhadovaný čas: viac ako { $estimated_time } minút
     }
-
-# Credit Card Breaches
-
 high-risk-breach-credit-card-title = Číslo vašej kreditnej karty bolo odhalené
 high-risk-breach-credit-card-description = Každý, kto ho získa, môže vykonávať neoprávnené nákupy, za ktoré môžete niesť zodpovednosť. Konajte teraz, aby ste predišli finančným škodám.
 high-risk-breach-credit-card-step-one = Ak túto kartu stále máte, kontaktujte jej vydavateľa a nahláste jej odcudzenie.
 high-risk-breach-credit-card-step-two = Požiadajte o novú kartu s novým číslom.
 high-risk-breach-credit-card-step-three = Skontrolujte svoje účty, či nemáte neoprávnené pohyby.
-
-# Bank Account Breaches
-
 high-risk-breach-bank-account-title = Číslo vášho bankového účtu bolo odhalené
 high-risk-breach-bank-account-description = Ak podniknete kroky čo najskôr, môžete získať viac právnej ochrany, ktorá vám pomôže získať späť akékoľvek straty.
 high-risk-breach-bank-account-step-one = Okamžite informujte svoju banku, že číslo vášho účtu bolo prezradené.
 high-risk-breach-bank-account-step-two = Zmeňte si číslo účtu.
 high-risk-breach-bank-account-step-three = Skontrolujte svoje účty, či nemáte neoprávnené pohyby.
-
-# Social Security Number Breaches
-
 high-risk-breach-social-security-title = Vaše číslo sociálneho zabezpečenia bolo odhalené
 high-risk-breach-social-security-description = Podvodníci si môžu otvoriť nové pôžičky alebo kreditné karty s vaším číslom sociálneho zabezpečenia. Konajte rýchlo, aby ste predišli finančným škodám.
 high-risk-breach-social-security-step-one = Chráňte sa <link_to_info>nastavením upozornení na podvod alebo zmrazením úverov.</link_to_info>
 high-risk-breach-social-security-step-two = <link_to_info>Skontrolujte si pohyby na kreditnej karte</link_to_info>, či sa tam nenachádzajú neznáme platby.
-
-# Social Security Number Modal
-
 ssn-modal-title = O upozorneniach na podvody a zmrazení úverov
 ssn-modal-description-fraud-part-one = <b>Upozornenie na podvod</b> vyžaduje, aby firmy overili vašu totožnosť predtým, ako im vydá nový kredit na vaše meno. Je to zadarmo, trvá jeden rok a nebude to mať negatívny vplyv na vaše kreditné skóre.
 ssn-modal-description-fraud-part-two = Ak si ho chcete nastaviť, kontaktujte ktorúkoľvek z troch úverových kancelárií. Nemusíte kontaktovať všetky tri.
@@ -105,17 +85,11 @@ ssn-modal-description-freeze-credit-part-one = <b>Zmrazenie úverov</b> bráni k
 ssn-modal-description-freeze-credit-part-two = Ak chcete zmraziť svoje úvery, kontaktujte každú z troch úverových kancelárií – <equifax_link>Equifax</equifax_link>, <experian_link>Experian</experian_link> a <transunion_link>TransUnion</transunion_link>.
 ssn-modal-learn-more = Ďalšie informácie o upozorneniach na podvody a zmrazení úverov
 ssn-modal-ok = OK
-
-# PIN Breaches
-
 high-risk-breach-pin-title = Váš PIN bol odhalený
 high-risk-breach-pin-description = Ak podniknete kroky čo najskôr, môžete získať viac právnej ochrany, ktorá vám pomôže získať späť akékoľvek straty.
 high-risk-breach-pin-step-one = Okamžite informujte svoju banku, že váš kód PIN bol prezradený.
 high-risk-breach-pin-step-two = Zmeňte svoj PIN kdekoľvek, kde ste použili rovnaký.
 high-risk-breach-pin-step-three = Skontrolujte svoje účty, či nemáte neoprávnené pohyby.
-
-# No high risk breaches found
-
 high-risk-breach-none-title = Skvelá správa, nenašli sme žiadne vysoko rizikové úniky údajov
 # Variables
 # $email_list is list of emails that the user is monitoring for breaches. E.g. john@yahoo.com, ali@gmail.com, sam@hotmail.com
@@ -126,37 +100,26 @@ high-risk-breach-none-sub-description-bank-account = Informácie o bankovom úč
 high-risk-breach-none-sub-description-cc-number = Čísla kreditných kariet
 high-risk-breach-none-sub-description-pin = PIN kódy
 high-risk-breach-none-continue = Pokračovať
-
-# Security recommendations
-
 security-recommendation-steps-label = Bezpečnostné odporúčania
 security-recommendation-steps-title = Tu je naša rada:
 security-recommendation-steps-cta-label = Rozumiem
-
-# Phone security recommendation
-
 security-recommendation-phone-title = Chráňte svoje telefónne číslo
 # $num_breaches is the number of breaches where the phone number was found.
 security-recommendation-phone-summary =
     { $num_breaches ->
         [one] Vaše telefónne číslo bolo odhalené pri { $num_breaches } úniku údajov:
         [few] Vaše telefónne číslo bolo odhalené pri { $num_breaches } únikoch údajov:
-        [many] Vaše telefónne číslo bolo odhalené pri { $num_breaches } únikoch údajov:
        *[other] Vaše telefónne číslo bolo odhalené pri { $num_breaches } únikoch údajov:
     }
 security-recommendation-phone-description = Bohužiaľ toto nie je možné vyriešiť. Existujú však kroky, ktoré môžete podniknúť, aby ste zostali v bezpečí.
 security-recommendation-phone-step-one = Blokujte spamovacie čísla, aby ste zabránili ďalším nevyžiadaným hovorom
 security-recommendation-phone-step-two = Neklikajte na odkazy v SMS správach od neznámych odosielateľov. Ak sa vám zdá, že správa pochádza z dôveryhodného zdroja, zavolajte mu a potvrďte ju
-
-# Email security recommendation
-
 security-recommendation-email-title = Chráňte svoju e‑mailovú adresu
 # $num_breaches is the number of breaches where the email address was found.
 security-recommendation-email-summary =
     { $num_breaches ->
         [one] Vaša e‑mailová adresa bola odhalená pri { $num_breaches } úniku údajov:
         [few] Vaša e‑mailová adresa bola odhalená pri { $num_breaches } únikoch údajov:
-        [many] Vaša e‑mailová adresa bola odhalená pri { $num_breaches } únikoch údajov:
        *[other] Vaša e‑mailová adresa bola odhalená pri { $num_breaches } únikoch údajov:
     }
 security-recommendation-email-description = Bohužiaľ toto nie je možné vyriešiť. Existujú však kroky, ktorými sa môžete chrániť.
@@ -164,23 +127,16 @@ security-recommendation-email-step-one = Neklikajte na odkazy v e‑mailoch od n
 security-recommendation-email-step-two = Pozrite si informácie o <link_to_info>phishingových podvodoch</link_to_info>
 security-recommendation-email-step-three = Označte podozrivé e‑maily ako nevyžiadané a zablokujte odosielateľa
 security-recommendation-email-step-four = V budúcnosti použite <link_to_info>e‑mailové masky služby { -brand-relay }</link_to_info> na ochranu vašej skutočnej e‑mailovej adresy
-
-# IP security recommendation
-
 security-recommendation-ip-title = Väčšie súkromie získate použitím VPN
 # $num_breaches is the number of breaches where the IP address was found.
 security-recommendation-ip-summary =
     { $num_breaches ->
         [one] Vaša IP adresa bola odhalená pri { $num_breaches } úniku údajov:
         [few] Vaša IP adresa bola odhalená pri { $num_breaches } únikoch údajov:
-        [many] Vaša IP adresa bola odhalená pri { $num_breaches } únikoch údajov:
        *[other] Vaša IP adresa bola odhalená pri { $num_breaches } únikoch údajov:
     }
 security-recommendation-ip-description = Vaša IP adresa presne určuje vašu polohu a poskytovateľa internetových služieb. Hackeri môžu tieto informácie použiť na nájdenie vašej polohy alebo na pokus o pripojenie k vašim zariadeniam.
 security-recommendation-ip-step-one = Použite sieť VPN (napríklad <link_to_info>{ -brand-mozilla-vpn }</link_to_info>), aby ste skryli svoju skutočnú IP adresu a používali internet súkromne.
-
-# Leaked Passwords
-
 # Variables
 # $breach_name is the name of the breach where the leaked password was found.
 leaked-passwords-title = Vaše heslo pre { $breach_name } bolo odhalené
@@ -205,12 +161,8 @@ leaked-passwords-estimated-time =
     { $estimated_time ->
         [one] Odhadovaný čas: { $estimated_time } minúta na stránku
         [few] Odhadovaný čas: { $estimated_time } minúty na stránku
-        [many] Odhadovaný čas: { $estimated_time } minút na stránku
        *[other] Odhadovaný čas: { $estimated_time } minút na stránku
     }
-
-# Leaked Security Questions
-
 leaked-security-questions-title = Vaše bezpečnostné otázky boli odhalené
 # Variables
 # $breach_name is the name of the breach where the leaked security questions were found.
