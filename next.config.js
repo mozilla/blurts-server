@@ -215,6 +215,10 @@ const sentryOptions = {
   silent: false, // Suppresses all logs
   authToken: process.env.SENTRY_AUTH_TOKEN,
 
+  // Marks our bundles so `thirdPartyErrorFilterIntegration` in
+  // instrumentation-client.ts can tell our code from injected scripts.
+  applicationKey: "firefox-monitor",
+
   // For all available options, see:
   // https://github.com/getsentry/sentry-webpack-plugin#options.
 
