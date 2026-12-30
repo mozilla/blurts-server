@@ -2,9 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-
-# Breach Data Classes
-
 account-balances = יתרות בחשבון
 address-book-contacts = פרטי אנשי קשר
 age-groups = קבוצות גיל
@@ -114,7 +111,7 @@ sexual-orientations = נטיות מיניות
 smoking-habits = הרגלי עישון
 sms-messages = מסרונים
 social-connections = קשרים חברתיים
-social-media-profiles = פרופילים במדיה חברתית
+social-media-profiles = פרופילים ברשתות חברתיות
 social-security-numbers = מספרי ביטוח לאומי
 socioeconomic-levels = רמות סוציו-אקונומיות
 spoken-languages = שפות מדוברות
