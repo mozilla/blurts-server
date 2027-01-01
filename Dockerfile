@@ -1,4 +1,4 @@
-FROM node:20.20-alpine
+FROM node:26.15-alpine
 
 RUN addgroup -g 10001 app && \
     adduser -D -G app -h /app -u 10001 app

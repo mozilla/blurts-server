@@ -3,8 +3,8 @@
   "private": true,
   "description": "Firefox Monitor",
   "engines": {
-    "node": "20.20.x",
-    "npm": "10.8.x"
+    "node": "^26.15.0",
+    "npm": "^11.21.0"
   },
   "type": "module",
   "scripts": {
@@ -16,7 +16,6 @@
     "dev:cron:remote-settings-pull-breaches": "tsx --tsconfig tsconfig.cronjobs.json src/scripts/cronjobs/updateBreachesInRemoteSettings/index.ts",
     "dev:nimbus": "node --watch-path config/nimbus.yaml src/scripts/build/nimbusTypes.js",
     "build": "npm run build-glean && npm run build-nimbus && next build && npm run build-cronjobs",
-    "cloudrun": "npm run db:migrate && npm start",
     "start": "next start",
     "lint": "stylelint '**/*.scss' && prettier --check './src' && eslint --max-warnings=0 . && next typegen && tsc -p tsconfig.json --noEmit && npm run validate-nimbus",
     "fix": "prettier --write './src' && eslint --fix . && stylelint --fix '**/*.scss'",
@@ -55,10 +54,6 @@
   },
   "homepage": "https://github.com/mozilla/blurts-server",
   "license": "MPL-2.0",
-  "volta": {
-    "node": "20.20.2",
-    "npm": "10.8.3"
-  },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1101.0",
     "@aws-sdk/lib-storage": "^3.1101.0",

@@ -45,13 +45,9 @@ export const config = {
   nodeEnv: getEnvEnum("NODE_ENV", ["production", "development", "test"], {
     fallbackValue: "development",
   }),
-  appEnv: getEnvEnum(
-    "APP_ENV",
-    ["local", "gcpdev", "heroku", "stage", "production", "cloudrun"],
-    {
-      fallbackValue: "local",
-    },
-  ),
+  appEnv: getEnvEnum("APP_ENV", ["local", "gcpdev", "stage", "production"], {
+    fallbackValue: "local",
+  }),
   admins: getEnvString("ADMINS", { fallbackValue: "" }),
   supportedLocales: getEnvString("SUPPORTED_LOCALES"),
 

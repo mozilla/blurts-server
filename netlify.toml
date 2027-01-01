@@ -17,5 +17,3 @@
 
   # Default build command.
   command = "npm ci; npm run build-storybook"
-
-  environment = { NODE_VERSION = "20.20.2", NPM_VERSION = "10.1.0" }
